@@ -11,7 +11,7 @@
 >提醒：
 >
 >- `npm` 是和 `NodeJS`一起并存的，只要安装了`NodeJS`，`npm` 也安装好了，安装好 `NodeJS` 之后。打开终端，执行如下命令，检查是否安装成功。
->- 尝试过在 `Ubuntu` 上安装 `nvm` 来管理多版本 `NodeJS`，但是因为 `nvm` 是通过 `Shell` 脚本在线访问 `raw.githubusercontent.com` 安装，其中`raw.githubusercontent.com` 国内无法访问，所以放弃此方案。
+>- `Ubuntu` 上可用 `nvm` 管理多版本 `NodeJS`，安装方式见下文 [`nvm`](#nvm) 章节。
 
 
 
@@ -317,7 +317,80 @@ npm list @vue/cli-service
 
 ## `nvm`
 
-注意：尝试过使用 `nvm` 管理 `nodejs` 版本自由切换，但是由于 `nvm` 安装脚本和 `raw.gitcontent.com` 通讯和 `nvm ls-remote` 命令在国内运行卡住没有响应等问题，放弃使用 `nvm` 管理 `nodejs` 版本。
+`nvm` 用于在同一台机器上安装并切换多个 `NodeJS` 版本。官方安装脚本依赖 `raw.githubusercontent.com`，国内常无法访问；`nvm ls-remote` 也可能卡住，可配合国内镜像使用。
+
+
+
+### `Ubuntu 20.04` 安装 `nvm`
+
+先安装依赖：
+
+```sh
+sudo apt update
+sudo apt install -y curl git
+```
+
+**方式一：官方脚本（需能访问 `raw.githubusercontent.com`）**
+
+```sh
+curl -o- https://raw.githubusercontent.com/nvm-sh/nvm/v0.40.1/install.sh | bash
+```
+
+**方式二：国内环境（推荐）**
+
+官方脚本拉不到时，用 `git` 克隆镜像到 `~/.nvm`：
+
+```sh
+git clone https://gitee.com/mirrors/nvm.git ~/.nvm
+cd ~/.nvm
+git checkout v0.40.1
+```
+
+将下列内容追加到 `~/.bashrc`（若使用 `zsh` 则追加到 `~/.zshrc`）：
+
+```sh
+export NVM_DIR="$HOME/.nvm"
+[ -s "$NVM_DIR/nvm.sh" ] && \. "$NVM_DIR/nvm.sh"
+[ -s "$NVM_DIR/bash_completion" ] && \. "$NVM_DIR/bash_completion"
+# 国内加速下载 Node 二进制
+export NVM_NODEJS_ORG_MIRROR=https://npmmirror.com/mirrors/node
+```
+
+使配置生效：
+
+```sh
+source ~/.bashrc
+# 或 zsh：source ~/.zshrc
+```
+
+验证 `nvm` 是否安装成功：
+
+```sh
+nvm --version
+```
+
+用 `nvm` 安装并切换 `NodeJS`：
+
+```sh
+nvm install --lts
+nvm use --lts
+node -v
+npm -v
+```
+
+切换到指定版本 `14.16.0`：
+
+```sh
+nvm install 14.16.0
+nvm use 14.16.0
+node -v
+```
+
+可将 `14.16.0` 设为默认版本（新开终端自动生效）：
+
+```sh
+nvm alias default 14.16.0
+```
 
 
 
