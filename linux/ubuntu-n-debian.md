@@ -287,6 +287,18 @@ sudo apt update
 sudo apt install swtpm swtpm-tools
 ```
 
+### Open Build Service（OBS）
+
+**OBS** 的全称是 **Open Build Service**（开放构建服务），由 openSUSE 项目维护：一套从源码自动、一致、可复现地构建并分发二进制软件包的系统，可面向 Ubuntu、Debian、Fedora、openSUSE 等多种发行版与架构产出软件包。
+
+和 Ubuntu 相关的常见用法：
+
+- **下载已构建好的包**：许多项目在 [software.opensuse.org](https://software.opensuse.org/) / `download.opensuse.org` 上提供针对 Ubuntu 的 `.deb`，可直接安装或添加对应仓库。
+- **命令行客户端 `osc`**：用来检出源码、触发构建、查看结果等；也可在本地按指定 Ubuntu 版本（如 `xUbuntu_22.04`）做构建。
+- **自建 OBS 服务器**：生产环境官方更推荐使用基于 openSUSE 的 OBS Appliance；Ubuntu 仓库里也有 `obs-server` / `obs-worker` 等包，但一般不是首选部署方式。
+
+公开参考实例：https://build.opensuse.org/
+
 ### `/etc/apt/sources.list`配置国内加速源
 
 > [ubuntu 把软件源修改为国内源](https://www.cnblogs.com/Jimc/p/10214081.html)
@@ -797,13 +809,42 @@ sudo -E -u dexterleslie gsettings set org.gnome.desktop.interface enable-animati
 
 > `https://www.freecodecamp.org/news/setting-a-static-ip-in-ubuntu-linux-ip-address-tutorial/`
 
+查看网卡名称
+
+```bash
+ip link
+```
+
 ubuntu 安装 netplan
 
 ```bash
 sudo apt install netplan.io
 ```
 
-编辑 netplan 配置文件 /etc/netplan/00-installer-config.yaml，修改 ip 地址为 192.168.1.205/24
+编辑 netplan 配置文件 `/etc/netplan/00-installer-config.yaml`：
+
+```yaml
+network:
+  version: 2
+  renderer: networkd
+  ethernets:
+    eth0:
+      addresses:
+        - 192.168.1.100/24
+      routes:
+        - to: default
+          via: 192.168.1.1
+      nameservers:
+        addresses:
+          - 8.8.8.8
+          - 114.114.114.114
+```
+
+设置配置文件权限（仅当手动创建 `/etc/netplan/00-installer-config.yaml` 时需要执行）
+
+```bash
+sudo chmod 600 /etc/netplan/00-installer-config.yaml
+```
 
 保存和应用 netplan 配置
 
@@ -1024,3 +1065,23 @@ sudo aptitude
 ```
 
 进入文本界面后，可以用方向键浏览，空格键选中操作（安装/删除/保留），最后按 `g` 执行计划好的操作。
+
+## Ubuntu操作系统安装和配置
+
+### 禁用网络连通性自动检测
+
+> NetworkManager 的连通性检测会产生周期性探测流量，导致 Zeek 出现噪声。
+
+编辑 `/etc/NetworkManager/NetworkManager.conf`，添加：
+
+```ini
+[connectivity]
+interval=0
+```
+
+然后重新加载并重启 NetworkManager：
+
+```bash
+sudo systemctl daemon-reload
+sudo systemctl restart NetworkManager
+```
