@@ -117,6 +117,12 @@ df -h
 # 文件系统识别新的逻辑卷容量
 # 注意：xfs文件系统使用以下命令使文件resize
 xfs_growfs /dev/vg0/lv1
+
+# 查看 / 文件系统类型
+df -T /
+# ext4文件系统扩容
+sudo resize2fs /dev/mapper/ubuntu--vg-ubuntu--lv
+
 # 显示当前文件系统新的容量
 df -h
 ```
