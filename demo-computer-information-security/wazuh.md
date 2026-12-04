@@ -384,6 +384,55 @@ docker compose up -d
 
 ---
 
+## wazuh-agent 是否支持监控 Docker 容器？
+
+**支持监控 Docker 引擎事件，但不能实现 Docker 容器级 HIDS。**
+
+官方提供 **Docker listener**（`docker-listener` wodle）：在 **Docker 宿主机**上安装的 `wazuh-agent` 可采集容器启停、镜像拉取、网络与挂载变更等 Docker 引擎事件，并转发到 Manager。这属于**编排/生命周期可见性**，不是对每个业务容器内部做完整的主机入侵检测（进程树、容器内 FIM、syscall 级行为等）。
+
+要做接近「容器 HIDS」的运行时检测，需另接 **Falco / eBPF** 等工具；wazuh-agent 本身不能替代这一层。
+
+官方文档：[Using Wazuh to monitor Docker](https://documentation.wazuh.com/current/user-manual/capabilities/container-security/monitoring-docker.html)
+
+### 能力边界
+
+| 方式 | 能做什么 | 局限 |
+| :--- | :--- | :--- |
+| **宿主机 apt 安装 Agent + 启用 Docker listener**（推荐） | 监控 Docker 守护进程与容器生命周期事件；同时可做**宿主机**日志 / FIM / 进程等 | **不能**当作 Docker 容器 HIDS；只看引擎事件，看不到容器内完整入侵行为 |
+| **容器化 wazuh-agent** | 挂载 `/var/run/docker.sock` 时可尝试对接 Docker API；也可挂日志目录收 syslog | **无法**像宿主机 Agent 那样完整监控宿主机；更**不能**充当容器内 HIDS |
+
+不要指望在每个业务容器里各装一个 Agent 来“替代”宿主机监控，也**不要**把 Docker listener 理解成容器 HIDS。常规做法是：**Agent 装在跑 Docker 的那台机器上**，只覆盖宿主机 HIDS + Docker 事件；容器运行时行为另配专用方案。
+
+### 在 Docker 宿主机启用 Docker listener
+
+前提：已按上文「方式 A」在 Docker 宿主机装好并注册 `wazuh-agent`。
+
+1. 安装 Python 3（官方兼容约 3.8–3.13）及指定版本的 Docker 库：
+
+```bash
+pip3 install docker==7.1.0 urllib3==1.26.20 requests==2.32.2
+```
+
+若系统启用了 PEP 668（禁止改系统 Python），可用 `pip3 install ... --break-system-packages`，或在 venv 中安装并把 `/var/ossec/wodles/docker/DockerListener` 的 shebang 改成该 venv 的解释器。
+
+2. 在 Agent 的 `/var/ossec/etc/ossec.conf` 增加（也可经 Manager 的 `agent.conf` 下发）：
+
+```xml
+<wodle name="docker-listener">
+  <disabled>no</disabled>
+</wodle>
+```
+
+3. 重启 Agent：
+
+```bash
+sudo systemctl restart wazuh-agent
+```
+
+启用后可在 Dashboard 的 Docker 相关视图中查看容器事件；结合宿主机 auditd / 日志采集，可同时覆盖「Docker 宿主机」与「容器活动」两侧。
+
+---
+
 ## Manager 统一配置并下发 Agent 配置（agent.conf）
 
 被监控端**只需安装并注册** `wazuh-agent`，不必逐台手改 `/var/ossec/etc/ossec.conf`。采集路径等写在 Manager 的共享配置 `agent.conf` 里，按 **Agent 分组**自动下发；Agent 收到后会自行重载。
