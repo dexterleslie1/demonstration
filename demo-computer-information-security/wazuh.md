@@ -96,13 +96,14 @@ https://<DOCKER_HOST_IP>
 
 ### 6. 对外端口
 
-| 端口 | 用途 |
-| :--- | :--- |
-| `443` | Dashboard HTTPS |
-| `1514` / `1515` | Agent 通信 |
-| `55000` | Manager API |
-| `9200` | Indexer API |
-| `514/udp` | Syslog（可选） |
+| 端口 | 用途 | 公网是否建议暴露 |
+| :--- | :--- | :--- |
+| `443` | Dashboard HTTPS | 按需：需要从外部浏览器访问控制台才暴露，否则仅限内网/VPN；务必改默认密码并保留自签证书升级为正式证书 |
+| `1514` | Agent 数据上报（Agent → Manager），Agent 注册成功后日常传输日志、FIM、告警等事件走此端口 | 按需：仅当有公网侧 Agent 需要上报时才暴露（可用防火墙限制为 Agent 来源 IP）；通信已加密 |
+| `1515` | Agent 注册（enrollment，Agent → Manager 的 `authd`），首次连接时校验身份并下发唯一 key（如启用 `use_password` 还需提供注册口令，见后文「被监控端装 Agent」） | 谨慎：注册只在加新 Agent 时需要，建议平时关闭/仅临时开放，并务必开启 `use_password` 防止任意主机注册 |
+| `55000` | Manager API（`wazuh-apid` 监听），HTTPS REST API，可用于查询/管理 Agent、查看告警、改分组等；Dashboard 后端也通过它取数。默认账号与 Dashboard 相同（`admin`），生产环境应改密码并限制访问来源 | 不建议：Dashboard 访问走内网即可，外部直接调用 API 才需要暴露；如必须暴露应改密码并用防火墙白名单限制来源 |
+| `9200` | Indexer API（基于 OpenSearch），HTTPS REST 接口，负责安全事件的存储与检索；Dashboard 和 Manager 的告警索引写入都走它。账号同为 `admin / SecretPassword`。启动初期日志里短暂出现连不上 `9200` 属正常现象（Indexer 启动约需一分钟） | 不建议：仅 Manager 与 Dashboard 需要访问它，均在内网容器网络内；暴露公网等于把全部告警数据直接暴露，风险高 |
+| `514/udp` | Syslog 接收（可选，需在 Manager 配置 `<remote>` 中开启）：可让网络设备、服务器等直接把 syslog 转发给 Manager，由 Wazuh 规则引擎解析产生告警 | 按需：仅当需要接收公网设备/服务器的 syslog 时暴露；注意 syslog 默认不加密，可被伪造，建议限制来源并优先用加密方式 |
 
 ### 7. 停止与清理
 

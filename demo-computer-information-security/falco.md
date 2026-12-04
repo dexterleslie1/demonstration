@@ -140,9 +140,157 @@ sudo FALCO_FRONTEND=noninteractive FALCO_DRIVER_CHOICE=modern_ebpf apt install .
 
 ---
 
-## wazuh-agent 采集 Falco 日志
+## Falco和Wazuh集成
 
-在已安装并注册的 **wazuh-agent** 上，把 Falco 告警 JSON 交给 Agent 的 `localfile` 采集（也可经 Manager 的 `agent.conf` 下发，见 `wazuh.md`）。
+流程：**Falco 写 JSON 文件 → wazuh-agent `localfile` 采集 → Manager 用自定义 decoder + rules 出告警**。
+
+本环境与 Zeek 相同：仅靠 JSON 动态字段（如 `output_fields.wazuh_integration`）**无法命中规则**，需在 Manager 上用 `json` 父解码器 + regex 抽出字段后再写规则。
+
+### 1. Manager 自定义解码器
+
+将下列内容放到 single-node 宿主机：`config/wazuh_cluster/decoders/falco_decoders.xml`（与 `zeek_decoders` 同类：挂到 Manager `etc/decoders`）。
+
+```xml
+<!--
+  Falco JSON 字段映射（挂载到 Manager etc/decoders）。
+  与 zeek_decoders 相同：在 json 父解码器上用 regex 抽字段。
+  本环境里仅靠 JSON 动态字段（如 output_fields.wazuh_integration）无法命中规则。
+-->
+
+<decoder name="falco_decoder">
+  <parent>json</parent>
+  <regex type="pcre2">"wazuh_integration"\s*:\s*"([^"]+)"</regex>
+  <order>falco_integration</order>
+</decoder>
+
+<decoder name="falco_decoder">
+  <parent>json</parent>
+  <regex type="pcre2">"priority"\s*:\s*"([^"]+)"</regex>
+  <order>falco_priority</order>
+</decoder>
+
+<decoder name="falco_decoder">
+  <parent>json</parent>
+  <regex type="pcre2">"rule"\s*:\s*"([^"]+)"</regex>
+  <order>falco_rule</order>
+</decoder>
+
+<decoder name="falco_decoder">
+  <parent>json</parent>
+  <regex type="pcre2">"output"\s*:\s*"([^"]+)"</regex>
+  <order>falco_output</order>
+</decoder>
+```
+
+抽出字段：`falco_integration` / `falco_priority` / `falco_rule` / `falco_output`。
+
+### 2. Manager 自定义规则
+
+放到：`config/wazuh_cluster/rules/falco_rules.xml`。自定义 rule id 使用 **110100–110199**。
+
+```xml
+<!--
+  Falco 自定义规则（挂载到 Manager etc/rules）。
+  依赖 falco_decoders.xml 抽出的字段：
+    falco_integration / falco_priority / falco_rule / falco_output
+  自定义 rule id 使用 110100–110199。
+-->
+<group name="falco,">
+
+  <!-- 总入口：JSON 且 wazuh_integration=falco（level 0 仅分组） -->
+  <rule id="110100" level="0">
+    <decoded_as>json</decoded_as>
+    <field name="falco_integration">falco</field>
+    <description>Falco: run-time security logs</description>
+    <options>no_full_log</options>
+  </rule>
+
+  <rule id="110101" level="4">
+    <if_sid>110100</if_sid>
+    <field name="falco_priority">Info</field>
+    <description>Falco Info: $(falco_rule) - $(falco_output)</description>
+    <options>no_full_log</options>
+  </rule>
+
+  <rule id="110102" level="6">
+    <if_sid>110100</if_sid>
+    <field name="falco_priority">Notice</field>
+    <description>Falco Notice: $(falco_rule) - $(falco_output)</description>
+    <options>no_full_log</options>
+  </rule>
+
+  <rule id="110103" level="8">
+    <if_sid>110100</if_sid>
+    <field name="falco_priority">Warning</field>
+    <description>Falco Warning: $(falco_rule) - $(falco_output)</description>
+    <options>no_full_log</options>
+  </rule>
+
+  <rule id="110104" level="10">
+    <if_sid>110100</if_sid>
+    <field name="falco_priority">Error</field>
+    <description>Falco Error: $(falco_rule) - $(falco_output)</description>
+    <options>no_full_log</options>
+  </rule>
+
+  <rule id="110105" level="12">
+    <if_sid>110100</if_sid>
+    <field name="falco_priority">Critical</field>
+    <description>Falco Critical: $(falco_rule) - $(falco_output)</description>
+    <options>no_full_log</options>
+  </rule>
+
+  <rule id="110106" level="14">
+    <if_sid>110100</if_sid>
+    <field name="falco_priority">Alert</field>
+    <description>Falco Alert: $(falco_rule) - $(falco_output)</description>
+    <options>no_full_log</options>
+  </rule>
+
+  <rule id="110107" level="16">
+    <if_sid>110100</if_sid>
+    <field name="falco_priority">Emergency</field>
+    <description>Falco Emergency: $(falco_rule) - $(falco_output)</description>
+    <options>no_full_log</options>
+  </rule>
+
+</group>
+```
+
+按 Falco `priority` 映射 Wazuh level：Info 4 → Emergency 16。
+
+### 3. Docker Compose 挂载到 wazuh.manager
+
+在 `single-node/docker-compose.yml` 的 `wazuh.manager` → `volumes` 增加（与 Zeek 挂载方式相同，经 `/wazuh-config-mount` 进容器）：
+
+```yaml
+- ./config/wazuh_cluster/rules/falco_rules.xml:/wazuh-config-mount/etc/rules/falco_rules.xml
+- ./config/wazuh_cluster/decoders/falco_decoders.xml:/wazuh-config-mount/etc/decoders/falco_decoders.xml
+```
+
+完整 `wazuh.manager` 服务示例（含上述挂载及其他既有卷）：
+
+```yaml
+wazuh.manager:
+  image: wazuh/wazuh-manager:4.14.10
+  hostname: wazuh.manager
+  restart: always
+  ...
+  volumes:
+    ...
+    - ./config/wazuh_cluster/rules/falco_rules.xml:/wazuh-config-mount/etc/rules/falco_rules.xml
+    - ./config/wazuh_cluster/decoders/falco_decoders.xml:/wazuh-config-mount/etc/decoders/falco_decoders.xml
+```
+
+改完后重建 Manager：
+
+```bash
+docker compose up -d --force-recreate wazuh.manager
+```
+
+### 4. Agent 采集 Falco 日志
+
+在已安装并注册的 **wazuh-agent** 上配置（也可经 Manager 的 `agent.conf` 下发，见 `wazuh.md`）。
 
 编辑 Agent 的 `/var/ossec/etc/ossec.conf`，在 `<ossec_config>` 内增加：
 
@@ -159,4 +307,10 @@ sudo FALCO_FRONTEND=noninteractive FALCO_DRIVER_CHOICE=modern_ebpf apt install .
 sudo systemctl restart wazuh-agent
 ```
 
-冒烟时再执行 `docker run --rm busybox cat /etc/shadow`，可在 Wazuh Dashboard / Manager 侧看到对应告警事件。
+### 5. 冒烟验证
+
+再执行 `docker run --rm busybox cat /etc/shadow`，Dashboard → **Threat Hunting** 按 `rule.groups` = `falco` 或规则 **110101–110107** 过滤；也可在 Manager 查：
+
+```bash
+docker compose exec wazuh.manager grep -E '11010[0-7]|falco' /var/ossec/logs/alerts/alerts.json | tail
+```
