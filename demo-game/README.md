@@ -28,6 +28,7 @@
 - **语言**：GDScript、C#、C++ 等
 - **特点**：完全免费开源、体积小、2D 支持出色；生态相对 Unity / UE 仍在成长
 - **官网**：[https://godotengine.org](https://godotengine.org)
+- **详细说明与安装**：[godot.md](godot.md)
 
 ---
 

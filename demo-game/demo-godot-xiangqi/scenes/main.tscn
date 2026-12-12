@@ -1,8 +1,8 @@
-[gd_scene load_steps=2 format=3 uid="uid://bqxiangqi_main01"]
+[gd_scene format=3 uid="uid://pyyb75ngsybx"]
 
-[ext_resource type="Script" path="res://scripts/game.gd" id="1_game"]
+[ext_resource type="Script" uid="uid://c1bvjgutshq3c" path="res://scripts/game.gd" id="1_game"]
 
-[node name="Game" type="Control"]
+[node name="Game" type="Control" unique_id=890053815]
 layout_mode = 3
 anchors_preset = 15
 anchor_right = 1.0
@@ -11,7 +11,7 @@ grow_horizontal = 2
 grow_vertical = 2
 script = ExtResource("1_game")
 
-[node name="UI" type="Control" parent="."]
+[node name="UI" type="Control" parent="." unique_id=834230673]
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
@@ -20,7 +20,7 @@ grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 2
 
-[node name="Title" type="Label" parent="UI"]
+[node name="Title" type="Label" parent="UI" unique_id=198455578]
 layout_mode = 0
 offset_left = 56.0
 offset_top = 12.0
@@ -30,7 +30,7 @@ theme_override_colors/font_color = Color(0.92, 0.82, 0.55, 1)
 theme_override_font_sizes/font_size = 28
 text = "中国象棋"
 
-[node name="StatusLabel" type="Label" parent="UI"]
+[node name="StatusLabel" type="Label" parent="UI" unique_id=1519432549]
 layout_mode = 0
 offset_left = 250.0
 offset_top = 18.0
@@ -40,7 +40,7 @@ theme_override_colors/font_color = Color(0.95, 0.9, 0.8, 1)
 theme_override_font_sizes/font_size = 20
 text = "红方行棋"
 
-[node name="RestartButton" type="Button" parent="UI"]
+[node name="RestartButton" type="Button" parent="UI" unique_id=1989308518]
 layout_mode = 0
 offset_left = 56.0
 offset_top = 740.0
@@ -49,7 +49,7 @@ offset_bottom = 780.0
 theme_override_font_sizes/font_size = 18
 text = "重新开始"
 
-[node name="UndoButton" type="Button" parent="UI"]
+[node name="UndoButton" type="Button" parent="UI" unique_id=1914348989]
 layout_mode = 0
 offset_left = 196.0
 offset_top = 740.0
@@ -58,7 +58,7 @@ offset_bottom = 780.0
 theme_override_font_sizes/font_size = 18
 text = "悔棋"
 
-[node name="Hint" type="Label" parent="UI"]
+[node name="Hint" type="Label" parent="UI" unique_id=1083146805]
 layout_mode = 0
 offset_left = 340.0
 offset_top = 748.0
