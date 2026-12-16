@@ -3,6 +3,7 @@ version: "3.8"
 services:
   db:
     image: mariadb:11.4
+#    image: mariadb:10.4.19
     environment:
       - LANG=C.UTF-8
       - TZ=Asia/Shanghai
@@ -16,8 +17,10 @@ services:
       - --skip-character-set-client-handshake
     ports:
       - "3306:3306"
+    # MariaDB 11.4+ 用官方 healthcheck.sh；10.4 没有该脚本，改用 mysqladmin
     healthcheck:
       test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
+#      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-uroot", "-p123456"]
       interval: 5s
       timeout: 5s
       retries: 30
