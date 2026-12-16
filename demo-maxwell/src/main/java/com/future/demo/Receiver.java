@@ -8,6 +8,7 @@ import org.slf4j.LoggerFactory;
 import org.springframework.amqp.core.ExchangeTypes;
 import org.springframework.amqp.core.Message;
 import org.springframework.amqp.rabbit.annotation.*;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 
 import java.nio.charset.StandardCharsets;
@@ -15,7 +16,11 @@ import java.util.List;
 import java.util.concurrent.atomic.AtomicLong;
 
 /**
- * 批量消费 Maxwell 写入 RabbitMQ 的 CDC JSON 消息
+ * 批量消费 Maxwell 写入 RabbitMQ 的 CDC JSON 消息。
+ * <p>
+ * 开启 {@code demo.audit.enabled} 时，把 query / data / old 打成审计日志
+ * （query 来自 MariaDB Annotate_rows + Maxwell {@code --output_row_query}）。
+ * </p>
  *
  * @author Dexterleslie.Chan
  */
@@ -34,6 +39,12 @@ public class Receiver {
     private final AtomicLong firstConsumeAt = new AtomicLong();
     /** 末条消息消费时间（epoch millis） */
     private final AtomicLong lastConsumeAt = new AtomicLong();
+
+    private final boolean auditEnabled;
+
+    public Receiver(@Value("${demo.audit.enabled:true}") boolean auditEnabled) {
+        this.auditEnabled = auditEnabled;
+    }
 
     public AtomicLong getConsumed() {
         return consumed;
@@ -83,14 +94,16 @@ public class Receiver {
         for (Message message : messages) {
             String body = new String(message.getBody(), StandardCharsets.UTF_8);
             JsonNode json = OBJECT_MAPPER.readTree(body);
-            String database = json.path("database").asText();
-            String table = json.path("table").asText();
-            String type = json.path("type").asText();
+            String database = textOrNull(json, "database");
+            String table = textOrNull(json, "table");
+            String type = textOrNull(json, "type");
             JsonNode data = json.path("data");
             JsonNode old = json.path("old");
 
-            // 性能测试时避免 INFO 刷屏拖慢吞吐，细节看 DEBUG
-            if (logger.isDebugEnabled()) {
+            if (auditEnabled) {
+                audit(json, database, table, type, data, old);
+            } else if (logger.isDebugEnabled()) {
+                // 性能测试时避免 INFO 刷屏拖慢吞吐，细节看 DEBUG
                 logger.debug("CDC database={}, table={}, type={}, data={}, old={}",
                         database, table, type, data, old.isMissingNode() ? null : old);
             }
@@ -113,5 +126,32 @@ public class Receiver {
             logger.debug("batch consumed size={}, total={}, batches={}, maxBatchSize={}",
                     batchSize, total, batches, maxBatchSize.get());
         }
+    }
+
+    /** query 为原 DML，data/old 为行级证据。 */
+    private void audit(JsonNode json, String database, String table, String type,
+                       JsonNode data, JsonNode old) {
+        String query = textOrNull(json, "query");
+        String dataJson = jsonToString(data);
+        String oldJson = old.isMissingNode() ? null : jsonToString(old);
+
+        logger.info("AUDIT {}.{} type={} query={} data={} old={}",
+                database, table, type, query, dataJson, oldJson);
+    }
+
+    private static String textOrNull(JsonNode json, String field) {
+        JsonNode node = json.get(field);
+        if (node == null || node.isMissingNode() || node.isNull()) {
+            return null;
+        }
+        String text = node.asText();
+        return text.isEmpty() ? null : text;
+    }
+
+    private static String jsonToString(JsonNode node) {
+        if (node == null || node.isMissingNode() || node.isNull()) {
+            return null;
+        }
+        return node.toString();
     }
 }

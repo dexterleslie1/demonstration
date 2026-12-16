@@ -24,7 +24,11 @@ import java.util.concurrent.TimeUnit;
  *
  * @author Dexterleslie.Chan
  */
-@SpringBootTest(classes = Application.class, webEnvironment = SpringBootTest.WebEnvironment.NONE)
+@SpringBootTest(
+        classes = Application.class,
+        webEnvironment = SpringBootTest.WebEnvironment.NONE,
+        properties = "demo.audit.enabled=false"
+)
 public class ApplicationTests {
     private static final Logger log = LoggerFactory.getLogger(ApplicationTests.class);
 

@@ -49,7 +49,7 @@ docker compose up -d
 # 2. 启动 SpringBoot 消费者（自动声明队列 maxwell-queue 并绑定到 fanout 交换机 maxwell）
 mvn spring-boot:run
 
-# 3. 在 MySQL 中增删改，观察 SpringBoot 控制台 CDC 日志
+# 3. 在 MySQL 中增删改，观察 SpringBoot 控制台审计日志
 docker compose exec db mariadb -uroot -p123456 demo
 ```
 
@@ -59,12 +59,10 @@ update t_user set username='userx' where username='user2';
 delete from t_user where username='userx';
 ```
 
-SpringBoot 日志示例：
+SpringBoot 审计日志示例（`demo.audit.enabled=true`）：
 
 ```
-CDC database=demo, table=t_user, type=insert, data={...}, old=null
-CDC database=demo, table=t_user, type=update, data={...}, old={...}
-CDC database=demo, table=t_user, type=delete, data={...}, old=null
+AUDIT demo.t_user type=insert query=INSERT INTO t_user ... data={...} old=null
 ```
 
 默认账号：
@@ -74,6 +72,26 @@ CDC database=demo, table=t_user, type=delete, data={...}, old=null
 | MariaDB | root | 123456 | 端口 `3306` |
 | MariaDB | maxwell | 123456 | Maxwell 专用账号 |
 | RabbitMQ | root | 123456 | AMQP `5672`，管理台 `15672` |
+
+
+
+## ROW 审计：把原始 SQL 塞进 CDC
+
+ROW 格式下，行事件本身没有 SQL。MariaDB 开启 `binlog_annotate_row_events=ON`（Annotate_rows 带原 SQL），Maxwell 打开：
+
+```
+--output_row_query=true
+```
+
+消息里会出现 `query`（原 DML）。Receiver 一并打日志：
+
+```
+query + data/old
+```
+
+同一条审计日志里既有行变更，又有对应 SQL，不必再手工拼。
+
+吞吐压测请关闭审计日志，避免刷屏：`demo.audit.enabled=false`（测试类已默认关闭）。
 
 
 

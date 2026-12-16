@@ -10,3 +10,7 @@ expire_logs_days=10
 binlog_format=ROW
 binlog_row_image=FULL
 max_binlog_size=512m
+
+# MariaDB：ROW 事件前写入 Annotate_rows（原 SQL），供 Maxwell --output_row_query 产出 query
+# MySQL 对应项为 binlog_rows_query_log_events=ON
+binlog_annotate_row_events=ON
