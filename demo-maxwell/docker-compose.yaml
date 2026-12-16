@@ -8,6 +8,7 @@ services:
       - LANG=C.UTF-8
       - TZ=Asia/Shanghai
       - MYSQL_ROOT_PASSWORD=123456
+    restart: unless-stopped
     volumes:
       - ./my-customize.cnf:/etc/mysql/conf.d/my-customize.cnf:ro
       - ./init.sql:/docker-entrypoint-initdb.d/init.sql:ro
@@ -31,6 +32,7 @@ services:
       - RABBITMQ_DEFAULT_USER=root
       - RABBITMQ_DEFAULT_PASS=123456
       - TZ=Asia/Shanghai
+    restart: unless-stopped
     ports:
       - "5672:5672"
       - "15672:15672"
@@ -50,7 +52,7 @@ services:
         condition: service_healthy
     environment:
       - TZ=Asia/Shanghai
-    restart: on-failure
+    restart: unless-stopped
     command:
       - bin/maxwell
       - --user=maxwell
