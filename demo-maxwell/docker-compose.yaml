@@ -36,12 +36,14 @@ services:
     ports:
       - "5672:5672"
       - "15672:15672"
+    # 等 RabbitMQ 真正起来后再启动依赖它的服务（如 maxwell）
     healthcheck:
+      # -q 安静模式；check_running 确认节点已在运行
       test: ["CMD", "rabbitmq-diagnostics", "-q", "check_running"]
-      interval: 5s
-      timeout: 10s
-      retries: 30
-      start_period: 20s
+      interval: 2s      # 每隔 2s 探测一次
+      timeout: 5s      # 单次探测最长等待 5s
+      retries: 30       # 连续失败 30 次才判为 unhealthy
+      start_period: 20s # 启动宽限期：这 20s 内失败不计入 retries
 
   maxwell:
     image: zendesk/maxwell:v1.46.0
