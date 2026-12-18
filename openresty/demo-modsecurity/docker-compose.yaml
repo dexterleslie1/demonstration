@@ -1,0 +1,23 @@
+version: "3.0"
+
+services:
+  openresty:
+    container_name: demo-modsecurity
+    # 需使用 demo-build-base-image 编译出的、已集成 ModSecurity 的镜像
+    image: registry.cn-hangzhou.aliyuncs.com/future-public/demo-openresty-base-dev
+    environment:
+      - TZ=Asia/Shanghai
+    ports:
+      - "80:8080"
+    volumes:
+      - ./nginx.conf:/usr/local/openresty/nginx/conf/nginx.conf
+      - ./modsecurity.conf:/usr/local/modsecurity/etc/modsecurity.conf
+      - ./owasp-crs:/usr/local/modsecurity/etc/owasp-crs
+      # Wazuh agent 可采集宿主机 ./logs/modsec_audit.log
+      - ./logs:/var/log/modsecurity
+    networks:
+      - net
+
+networks:
+  net:
+    name: demo-modsecurity-net
