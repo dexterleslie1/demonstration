@@ -1,6 +1,7 @@
 {
   "index_patterns": ["busine*"],
   "settings": {
-    "index.lifecycle.name": "log-delete"
+    "index.lifecycle.name": "log-delete",
+    "index.highlight.max_analyzed_offset": 3000000
   }
 }

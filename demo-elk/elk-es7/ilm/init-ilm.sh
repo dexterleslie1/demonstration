@@ -22,3 +22,11 @@ curl -s -X PUT "$ES_URL/_template/log-type-lifecycle" \
   -H "Content-Type: application/json" \
   -d @"$SCRIPT_DIR/index-template-log-type-lifecycle.json"
 echo ""
+
+# 模板只影响新建索引；对已存在索引再设一次 highlight 上限
+# 默认 index.highlight.max_analyzed_offset=1000000，长字段高亮会报错
+echo "Applying index.highlight.max_analyzed_offset to existing indices"
+curl -s -X PUT "$ES_URL/busine*/_settings" \
+  -H "Content-Type: application/json" \
+  -d '{"index.highlight.max_analyzed_offset": 3000000}'
+echo ""

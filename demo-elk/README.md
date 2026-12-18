@@ -593,5 +593,73 @@ curl -X PUT "http://localhost:9200/ecommerce-*/_settings" \
 
 ### 索引匹配规则
 
-- 模板 `index_patterns` 为 `["*-*-*-*"]`，匹配如 `ecommerce-2025-01-28`（log_type + 日期）的索引。
-- 若 logstash 的 `log_type` 固定为某几种，也可把模板改成更精确的 pattern，例如 `["ecommerce-*","unknown-*"]`，只需在 `index-template-log-type-lifecycle.json` 里改 `index_patterns`。
+- 模板 `index_patterns` 为 `["busine*"]`，与 `init-ilm.sh` 中对已有索引补设的 pattern 一致。
+- 若 logstash 的 `log_type` 固定为某几种，也可把模板改成更精确的 pattern，只需在 `index-template-log-type-lifecycle.json` 与 `init-ilm.sh` 里同步改 `index_patterns`。
+
+### highlight.max_analyzed_offset（长字段高亮）
+
+#### 问题
+
+Kibana / Elasticsearch 对大字段做高亮（highlight）时，若字段内容超过默认上限，会报错：
+
+```text
+The length [xxxx] of [field] field of [id] exceeds the [index.highlight.max_analyzed_offset] limit [1000000]
+```
+
+Elasticsearch 默认 `index.highlight.max_analyzed_offset` 为 **1000000**。长日志字段往往更长，未单独配置时仍走默认值。
+
+#### 配置位置
+
+相关配置在 ILM 索引模板与初始化脚本中。当前 `index_patterns` 与 `init-ilm.sh` 一致，均为 `busine*`。
+
+**1. 索引模板（新建索引自动生效）**
+
+文件：`elk-es7/ilm/index-template-log-type-lifecycle.json`
+
+```json
+{
+  "index_patterns": ["busine*"],
+  "settings": {
+    "index.lifecycle.name": "log-delete",
+    "index.highlight.max_analyzed_offset": 3000000
+  }
+}
+```
+
+说明：新创建且匹配 `index_patterns` 的索引会自动带上 `3000000`。未写入 pattern 的索引（如 `openresty*`）仍是默认的 `1000000`。
+
+**2. 初始化脚本（已有索引补设）**
+
+文件：`elk-es7/ilm/init-ilm.sh`
+
+模板只影响**之后新建**的索引。脚本在注册模板后，会对已有索引再设一次：
+
+```bash
+echo "Applying index.highlight.max_analyzed_offset to existing indices"
+curl -s -X PUT "$ES_URL/busine*/_settings" \
+  -H "Content-Type: application/json" \
+  -d '{"index.highlight.max_analyzed_offset": 3000000}'
+```
+
+#### 手动补设（可选）
+
+ES 已在跑、不想重跑整个 init 时，可直接对指定 pattern 执行：
+
+```bash
+curl -X PUT "http://localhost:9200/busine*/_settings" \
+  -H "Content-Type: application/json" \
+  -d '{"index.highlight.max_analyzed_offset": 3000000}'
+```
+
+#### 校验
+
+```bash
+# 查看某索引当前设置
+curl -s "http://localhost:9200/business/_settings?flat_settings=true" \
+  | grep max_analyzed_offset
+
+# 或查看模板
+curl -s "http://localhost:9200/_template/log-type-lifecycle?pretty"
+```
+
+期望看到：`"index.highlight.max_analyzed_offset" : "3000000"`。
