@@ -98,3 +98,61 @@ Steam **不限制使用哪种引擎**，只要能打出 Windows（以及可选�
 5. **极简 2D / 无编程背景** → GameMaker、Construct、RPG Maker 等
 
 实际选型还需结合团队技术栈、目标平台、授权费用与项目周期综合判断。
+
+---
+
+## 主流、开源的 JavaScript 游戏引擎
+
+主流、开源的 JavaScript / TypeScript 网页游戏方案，大致分成两类：**完整引擎 / 框架**（自带循环、输入、音频、场景）和 **渲染库**（只负责把画面画出来，游戏逻辑要自己补）。下面这些是目前最常用、许可也最清晰的。
+
+---
+
+### 2D：做游戏时最常被选中
+
+| 名称 | 类型 | 许可 | 特点 |
+| --- | --- | --- | --- |
+| **[Phaser](https://phaser.io/)** | 完整 2D 框架 | MIT | 目前最主流的 2D 网页游戏框架。场景、资源加载、Arcade / Matter 物理、补间、粒子、瓦片地图、相机和输入都打包在一起。当前是 Phaser 4。 |
+| **[PixiJS](https://pixijs.com/)** | 2D 渲染引擎 | MIT | 画精灵非常快，WebGL / WebGPU 都有。它不是完整游戏引擎：物理、音频、关卡流程要自己写或另找库。很多 2D 游戏框架底层也用它。 |
+| **[KAPLAY](https://kaplayjs.com/)**（原 Kaboom.js） | 轻量 2D 框架 | MIT | API 很短，适合原型、Game Jam、教学。 |
+| **[melonJS](https://melonjs.org/)** | 2D 引擎 | MIT | 自带物理，和 [Tiled](https://www.mapeditor.org/) 地图编辑器配合好。 |
+| **[Excalibur](https://excaliburjs.com/)** | TypeScript 优先的 2D 引擎 | BSD-2-Clause | 场景、角色、碰撞、加载器比较完整，仍处在 0.x，API 可能还会变。 |
+| **[LittleJS](https://github.com/KilledByAPixel/LittleJS)** | 极小 2D 引擎 | MIT | 几乎无依赖，适合要把包体压得很小的游戏。 |
+
+如果只打算用 JavaScript 做 **2D 浏览器游戏**，一般先看 **Phaser**；如果你更想自己搭结构、只要高性能绘制，再看 **PixiJS**。
+
+---
+
+### 3D：Web 上最常见的几套
+
+| 名称 | 类型 | 许可 | 特点 |
+| --- | --- | --- | --- |
+| **[Three.js](https://threejs.org/)** | 3D 渲染库 | MIT | 网页 3D 事实上的标准，GitHub 星标也最高。场景图、材质、glTF 加载、后期处理都有，但物理、输入映射、音频、游戏状态通常要自己补，或再接 Rapier 等物理引擎。 |
+| **[Babylon.js](https://www.babylonjs.com/)** | 完整 3D 引擎 | Apache-2.0 | 微软维护。自带物理接入、GUI、音频、WebXR、Playground 和 Inspector，WebGPU 支持也较完整。比 Three.js 更开箱即用，运行时也更大。 |
+| **[PlayCanvas](https://playcanvas.com/)** | 完整 3D 引擎 + 浏览器编辑器 | MIT | 引擎和编辑器都开源。编辑器跑在浏览器里，适合团队协作。引擎本身可单独用；云端编辑器的**私有项目**需要付费方案。 |
+
+做网页 3D 时，常见分法是：**要最大生态和灵活度选 Three.js；要完整引擎能力选 Babylon.js；要可视化编辑器选 PlayCanvas。**
+
+---
+
+### 带编辑器、能导出到 Web 的完整引擎
+
+这类不完全是“纯 JavaScript 引擎”，但脚本语言就是 JS / TS，开源程度也常被一起问到：
+
+- **[Cocos Creator](https://www.cocos.com/)**：TypeScript，2D / 3D 都能做，国内微信、抖音等小游戏导出很成熟。Creator 3.x 长期是“编辑器免费、运行时开源”；后续 **COCOS 4** 从 2026 年起按 MIT 完全开源，目前仍偏新。
+- **[GDevelop](https://gdevelop.io/)**：引擎 MIT，偏可视化事件，也可以写 JavaScript。
+
+Godot、Unity、Defold 也能导出 HTML5，但主开发语言不是 JavaScript，所以通常不算进“JavaScript 游戏引擎”。
+
+---
+
+### 如何选型
+
+1. **2D 网页游戏、希望少自己造轮子** → Phaser
+2. **2D，要极致绘制控制或做非典型互动内容** → PixiJS
+3. **3D 展示、可交互场景、愿意自己组系统** → Three.js
+4. **3D 游戏，希望物理、UI、XR 都现成** → Babylon.js
+5. **要浏览器里的 3D 编辑器、多人协作** → PlayCanvas
+6. **国内小游戏、带编辑器的 2D / 轻量 3D** → Cocos Creator
+7. **教学、原型、尽量小的 API** → KAPLAY 或 LittleJS
+
+补充：这些方案输出的是网页包，若要上 Steam，通常还要用 Electron 一类工具再包成桌面应用；Phaser、PixiJS 的**官方可视化编辑器**有的是付费产品，开源的是引擎 / 框架本身。
