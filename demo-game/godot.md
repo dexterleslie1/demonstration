@@ -19,6 +19,65 @@ Godot 是一款**开源、免费**的游戏引擎，用来开发 2D 与 3D 游�
 
 一句话：Godot 解决的是「如何用较低门槛，稳定、完整地做出可运行、可发布的游戏」这个问题。
 
+## Godot 能够跨平台的原理
+
+核心思路是：**游戏逻辑与资源只写一份，平台差异收进引擎层；导出时把「该平台的引擎运行时」和「你的项目包」组装成可安装/可运行的成品。**
+
+### 1. 抽象层：同一套 API，底下换实现
+
+开发时你写的是场景（`.tscn`）、脚本（GDScript / C#）、资源，以及引擎统一接口（窗口、输入、音频、文件系统、渲染等）。这些接口在引擎内部对应抽象，例如：
+
+- **`OS`**：线程、路径、环境、进程等系统能力
+- **`DisplayServer`**：窗口、分辨率、鼠标/触摸/手柄事件
+- **渲染后端**：Vulkan / D3D12 / Metal / OpenGL / WebGL 等，按平台选用
+
+每个目标平台在源码里有独立的 **platform port**（如 `platform/windows`、`platform/linuxbsd`、`platform/android`、`platform/ios`、`platform/web`、`platform/macos`），负责把上述抽象接到本机的 Win32、Cocoa、X11/Wayland、Android SDK、UIKit、浏览器 API 上。  
+因此同一份象棋逻辑，在桌面用鼠标、在手机用触摸、在 TV 用遥控器事件，都落到同一套输入/场景树里，而不是为每个 OS 重写玩法。
+
+### 2. 导出模板：预编译好的「空壳引擎」
+
+跨平台打包不靠「把编辑器本身拷过去」，而是使用与编辑器**同版本**的 **Export Templates（导出模板）**：
+
+1. 官方（或你自己）事先为各平台编译好 **不带编辑器、只负责运行游戏** 的引擎二进制。
+2. 导出时把项目资源打成 **PCK**（或等价资源包），再与对应平台的模板合并/旁路加载。
+3. 再按平台规则做包装：图标、权限清单、签名、安装包格式等。
+
+可以记成：
+
+```
+你的项目（场景 + 脚本 + 资源）
+        │
+        ▼  导出器打包
+     资源包（PCK 等）
+        │
+        ▼  嵌入 / 配对
+  该平台的导出模板（引擎运行时）
+        │
+        ▼  平台专用打包
+   .exe / .app / AppImage / APK·AAB / IPA / HTML+WASM …
+```
+
+### 3. 各目标平台大致怎么落地
+
+| 目标 | 原理要点 | 常见产物 |
+| --- | --- | --- |
+| **Windows** | 模板为 Windows 可执行文件；资源写入/旁路 PCK；可选架构 x86_64 / arm64 等 | `.exe`（+ `.pck`）或安装包 |
+| **macOS** | 做成 `.app` 目录结构（可执行文件 + 资源）；常需签名/公证才能分发 | `.app` / `.dmg` / `.zip` |
+| **Ubuntu（Linux）** | Linux 导出模板 + PCK；依赖系统图形栈（X11/Wayland）与库 | 可执行文件、AppImage 等 |
+| **Android** | 模板或 Gradle 工程生成 APK/AAB；Manifest、权限、ABI（arm64 等）由导出预设配置；触摸与生命周期走 Android 端口 | `.apk` / `.aab` |
+| **Android TV** | **仍是 Android 导出**，不是另一套引擎；打开 `package/show_in_android_tv` 等，写入 `LEANBACK_LAUNCHER`、声明可不依赖触摸屏，以便出现在 TV 启动器；玩法上还需适配遥控器/横屏 | 与 Android 相同格式的安装包 |
+| **iPhone（iOS）** | iOS 导出模板 + Xcode 工程/签名流程；走 UIKit 与 Metal/兼容渲染；需 Apple 开发者账号与真机/模拟器工具链 | Xcode 工程 → `.ipa` |
+| **Web** | 引擎编译为 **WebAssembly**，图形走 **WebGL**；导出 HTML 壳 + `.wasm` + 资源，在浏览器里跑同一套场景树 | 静态站点（HTML / JS / WASM / PCK） |
+
+要点：
+
+1. **玩法层一次开发**：节点、脚本、资源跨平台复用；用 `OS.has_feature("android")` 等做少量平台分支即可。  
+2. **差异在端口与模板**：窗口系统、输入设备、包格式、商店规范（如 TV Banner、iOS 签名）由平台端口和导出预设处理。  
+3. **Android TV ≠ 新平台**：它是 Android 的 TV 形态；引擎能力与手机 Android 同源，差异主要在 Manifest 分类与交互设计。  
+4. **Web 的特殊性**：没有「安装包」，而是把引擎变成 WASM 在浏览器沙箱中运行，受浏览器线程/存储/音频策略约束，但项目结构仍与桌面版同源。
+
+一句话：Godot 跨平台靠「统一游戏 API + 每平台一层薄适配（platform port）+ 预编译导出模板与资源包组装」；你导出到 Windows / macOS / Ubuntu / Android（含 TV）/ iOS / Web，换的是运行时与包装格式，不是重写游戏。
+
 ## `.tscn` 是什么？
 
 `.tscn`（Text Scene）是 Godot 的**场景文件**：用纯文本保存一棵节点树，以及节点上的属性、挂载的脚本、引用的资源等。编辑器里搭好的场景会存成 `.tscn`；运行时再加载成实际的节点实例。
@@ -129,3 +188,88 @@ sudo snap install godot-4
 安装完成后，在应用菜单中搜索 Godot，或在终端执行 `godot-4` 启动。
 
 验证：启动编辑器 → **Project → New Project** 建一个空项目 → 能打开 2D/3D 场景并运行（F5）即说明开发环境可用。导出到其他平台时，在 **Editor → Manage Export Templates** 中下载对应版本的导出模板即可。
+
+## 把 `demo-godot-xiangqi` 打包为 APK
+
+目标：在本机 Godot 编辑器中，把中国象棋演示导出成可安装到 Android 手机/模拟器的 `.apk`（调试包即可；上架 Play 通常再改出 AAB + 正式签名）。
+
+项目现状：`demo-godot-xiangqi/project.godot` 面向 Godot **4.8**、渲染为 **GL Compatibility**，主场景为 `res://scenes/main.tscn`。导出模板版本必须与编辑器一致。
+
+### 前提
+
+1. 已安装与项目匹配的 Godot 4.8（或你实际打开该项目所用的同主版本编辑器）。
+2. 本机可写磁盘；首次导出会下载导出模板，体积较大。
+3. （可选）手机开启「开发者选项 → USB 调试」，或准备 Android 模拟器，便于用 `adb install` 验证。
+
+### 步骤一：打开项目并确认能运行
+
+1. 启动 Godot → **Import** / 打开目录 `demo-godot-xiangqi`。
+2. 按 **F5**（或 **Project → Run Project**）确认桌面端能正常开局，避免把运行时错误一起打进包。
+
+### 步骤二：下载导出模板
+
+1. 菜单 **Editor → Manage Export Templates…**（有的版本写作 **Install Export Templates**）。
+2. 下载并安装 **Current Version**（与当前编辑器版本一致）。
+3. 完成后关闭管理器。模板里包含 Android 用的 debug/release 运行时。
+
+### 步骤三：配置 Android / Java SDK
+
+**Godot 4.8 推荐（自动）：**
+
+1. 菜单 **Project → Setup Android Build…**（或在添加 Android 导出预设后，按界面提示的链接）。
+2. 按向导下载并安装 Java SDK、Android SDK 到编辑器指定目录。
+
+**手动（自动失败或不想用向导时）：**
+
+1. 安装 **OpenJDK 17**（更高 JDK 多数可用，官方建议 17）。
+2. 安装 **Android SDK**（含 `platform-tools`，目录下应能看到 `platform-tools/adb`）。Linux 上勿用发行版仓库里过旧的 SDK。
+3. **Editor → Editor Settings → Export → Android**：
+   - **Java SDK Path**：JDK 安装根目录
+   - **Android SDK Path**：SDK 根目录（含 `platform-tools`）
+4. 配置好 Java 路径后，编辑器一般会自动生成 **Debug Keystore**；也可在同一设置页指定调试签名路径。
+
+未配好 SDK/JDK 时，导出对话框会报错或无法一键部署，先回到本步查路径。
+
+### 步骤四：添加 Android 导出预设
+
+1. **Project → Export…** → **Add… → Android**。
+2. 建议至少核对：
+   - **Package → Unique Name**：如 `com.example.xiangqi`（须合法包名；真机上若已装同名但不同签名的包，需先卸载）。
+   - **Package → Name**：显示名，可用「中国象棋」。
+   - **Graphics / 渲染**：与项目一致，使用 **GL Compatibility** 相关选项即可（本项目 `project.godot` 已设 `gl_compatibility`）。
+   - **Architectures**：真机一般勾选 **arm64-v8a**；模拟器按 ABI 勾选。
+3. **Export Format** 选 **APK**（本地安装调试最方便；上架 Play 再改用 **AAB** + Gradle/`Use Custom Build`）。
+4. 仅调试：Keystore 可留空，走编辑器全局 Debug Keystore。正式发布再填 Release 签名（勿把含密码的 `export_presets.cfg` 提交到公开仓库）。
+
+（可选）需要 Gradle 自定义或打 AAB 时：先 **Project → Install Android Build Template…**，再勾选 **Use Custom Build**。纯调试 APK 通常不必。
+
+### 步骤五：导出 APK
+
+1. 在 **Export** 窗口选中刚建的 Android 预设。
+2. 点 **Export Project…**，保存为例如 `xiangqi-debug.apk`。
+3. 调试包勾选 **Export With Debug**；发布再关调试并换正式签名。
+4. 等待完成；成功则得到 `.apk` 文件。
+
+### 步骤六：安装到设备
+
+用 USB 连接已开调试的手机，或启动模拟器后：
+
+```bash
+adb install -r /path/to/xiangqi-debug.apk
+```
+
+或在 Export 窗口配置好设备后使用编辑器的 **Remote Debug / One-click Deploy**（需 SDK 的 `adb` 可用）。
+
+安装后在应用列表打开「中国象棋」验证点选、走子、悔棋等。
+
+### 常见问题
+
+| 现象 | 处理 |
+| --- | --- |
+| 提示缺少 Export Templates | 回到步骤二，装与编辑器**完全同版本**的模板 |
+| Java / Android SDK 路径无效 | 步骤三重设；确认 SDK 下有 `platform-tools/adb` |
+| `Could not install to device` | 卸载设备上同包名、不同签名的旧包后再装 |
+| 包能装但画不出来 / 闪退 | 确认移动端渲染为 GL Compatibility；看 `adb logcat` |
+| 触控可点、布局偏竖 | 本演示窗口约 680×820，手机一般可用；Android TV 还需遥控器与横屏适配（见上文跨平台说明） |
+
+一句话：打开 `demo-godot-xiangqi` → 装同版本导出模板 → 配好 JDK/Android SDK → 添加 Android 预设并选 APK → **Export Project** → `adb install` 验证。
