@@ -1,0 +1,338 @@
+:root {
+  --bg: #071018;
+  --panel: rgba(8, 18, 32, 0.78);
+  --line: rgba(126, 196, 255, 0.22);
+  --text: #e8f3ff;
+  --muted: #9bb4cc;
+  --accent: #4cc3ff;
+  --gold: #f0c36a;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  height: 100%;
+  background: var(--bg);
+  color: var(--text);
+  font-family: "Microsoft YaHei UI", "Microsoft YaHei", "Noto Sans SC", sans-serif;
+}
+
+#app,
+.view {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+}
+
+.view.hidden,
+.hidden {
+  display: none;
+}
+
+#lobby-canvas,
+#flight-canvas,
+#xiangqi-canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.lobby-ui {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 20px 24px 24px;
+  pointer-events: none;
+}
+
+.lobby-header {
+  max-width: 640px;
+  padding: 18px 20px;
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  background: var(--panel);
+  backdrop-filter: blur(10px);
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.35);
+}
+
+.lobby-header .eyebrow {
+  margin: 0 0 6px;
+  color: var(--accent);
+  letter-spacing: 0.18em;
+  font-size: 12px;
+}
+
+.lobby-header h1 {
+  margin: 0 0 8px;
+  font-size: 32px;
+  letter-spacing: 0.16em;
+  color: var(--gold);
+}
+
+.lobby-header p {
+  margin: 0;
+  color: var(--muted);
+  line-height: 1.6;
+}
+
+.game-cards {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(240px, 320px));
+  gap: 16px;
+  justify-content: center;
+  width: min(680px, 100%);
+  margin: 0 auto;
+  pointer-events: auto;
+}
+
+.game-card {
+  padding: 16px 16px 14px;
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  background: rgba(8, 18, 32, 0.88);
+  box-shadow: 0 18px 40px rgba(0, 0, 0, 0.4);
+}
+
+.game-card .card-tag {
+  margin: 0 0 8px;
+  font-size: 12px;
+  letter-spacing: 0.16em;
+}
+
+.game-card h2 {
+  margin: 0 0 8px;
+  font-size: 22px;
+  letter-spacing: 0.12em;
+}
+
+.game-card p {
+  margin: 0 0 12px;
+  color: var(--muted);
+  line-height: 1.6;
+}
+
+.flight-card {
+  border-color: rgba(76, 195, 255, 0.35);
+}
+
+.flight-card .card-tag,
+.flight-card h2 {
+  color: #7ad4ff;
+}
+
+.xiangqi-card {
+  border-color: rgba(226, 181, 106, 0.35);
+}
+
+.xiangqi-card .card-tag,
+.xiangqi-card h2 {
+  color: #e2b56a;
+}
+
+.hud {
+  position: absolute;
+  top: 12px;
+  left: 12px;
+  right: 12px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 18px;
+  padding: 10px 14px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--panel);
+  backdrop-filter: blur(10px);
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.35);
+  z-index: 2;
+}
+
+.hud h1 {
+  margin: 0;
+  font-size: 20px;
+  letter-spacing: 0.12em;
+  color: var(--gold);
+}
+
+.hud .sub {
+  margin: 0;
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.stat {
+  margin: 0;
+  color: var(--muted);
+  font-size: 14px;
+}
+
+.stat strong {
+  color: var(--text);
+  font-weight: 700;
+}
+
+#flight-status,
+#xiangqi-status {
+  margin: 0;
+  min-height: 1.4em;
+  font-size: 15px;
+  color: #d7ecff;
+}
+
+.actions,
+.panel-actions {
+  display: flex;
+  gap: 8px;
+  margin: 0;
+}
+
+.panel-actions {
+  justify-content: center;
+}
+
+button {
+  flex: 0 0 auto;
+  border: 1px solid rgba(76, 195, 255, 0.45);
+  border-radius: 8px;
+  background: #12314a;
+  color: var(--text);
+  padding: 8px 14px;
+  font: inherit;
+  cursor: pointer;
+}
+
+button:hover:not(:disabled) {
+  background: #1b4668;
+}
+
+button:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.overlay {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  background: rgba(4, 10, 18, 0.42);
+  z-index: 1;
+}
+
+.overlay.hidden {
+  display: none;
+}
+
+.panel {
+  width: min(420px, calc(100% - 32px));
+  padding: 28px 24px;
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  background: rgba(8, 18, 32, 0.9);
+  text-align: center;
+  box-shadow: 0 18px 40px rgba(0, 0, 0, 0.4);
+}
+
+.panel h2 {
+  margin: 0 0 10px;
+  letter-spacing: 0.14em;
+  color: var(--gold);
+}
+
+.panel p {
+  margin: 0 0 18px;
+  color: var(--muted);
+  line-height: 1.6;
+}
+
+.hint {
+  position: absolute;
+  left: 16px;
+  bottom: 14px;
+  margin: 0;
+  font-size: 12px;
+  color: #b7cce0;
+  z-index: 1;
+}
+
+.captured {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.captured strong {
+  color: var(--text);
+  font-weight: 600;
+}
+
+.theme-xiangqi {
+  --bg: #140e0b;
+  --panel: rgba(28, 20, 16, 0.82);
+  --line: rgba(232, 196, 140, 0.22);
+  --text: #f3e6d0;
+  --muted: #cbb89a;
+  --gold: #e2b56a;
+  background: var(--bg);
+  color: var(--text);
+}
+
+.theme-xiangqi button {
+  border-color: rgba(226, 181, 106, 0.4);
+  background: #3a281c;
+}
+
+.theme-xiangqi button:hover:not(:disabled) {
+  background: #523624;
+}
+
+.theme-xiangqi #xiangqi-status {
+  color: #fff4df;
+}
+
+.theme-xiangqi .hint {
+  position: static;
+  flex: 1 1 220px;
+  line-height: 1.5;
+  color: #b9a58a;
+}
+
+.loading {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  background: var(--bg);
+  color: var(--gold);
+  letter-spacing: 0.16em;
+  z-index: 3;
+}
+
+.loading.hidden {
+  display: none;
+}
+
+@media (max-width: 720px) {
+  .game-cards {
+    grid-template-columns: 1fr;
+  }
+
+  .lobby-header h1 {
+    font-size: 26px;
+  }
+
+  .lobby-ui {
+    overflow: auto;
+    pointer-events: auto;
+  }
+}

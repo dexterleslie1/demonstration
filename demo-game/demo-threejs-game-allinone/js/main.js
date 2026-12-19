@@ -1,0 +1,99 @@
+import { startFlightShooter } from "./flight-shooter/play.js";
+import { LobbyScene } from "./lobby-scene.js";
+import { startXiangqi } from "./xiangqi/play.js";
+
+const lobbyView = document.getElementById("lobby-view");
+const flightView = document.getElementById("flight-view");
+const xiangqiView = document.getElementById("xiangqi-view");
+const enterFlightBtn = document.getElementById("enter-flight");
+const enterXiangqiBtn = document.getElementById("enter-xiangqi");
+
+const lobbyCanvas = document.getElementById("lobby-canvas");
+const lobby = new LobbyScene(lobbyCanvas);
+
+let currentGame = null;
+let lobbyRaf = 0;
+let lobbyRunning = true;
+let switching = false;
+
+function remountCanvas(id) {
+  const old = document.getElementById(id);
+  const canvas = document.createElement("canvas");
+  canvas.id = id;
+  old.replaceWith(canvas);
+  return canvas;
+}
+
+function showView(view) {
+  lobbyView.classList.toggle("hidden", view !== "lobby");
+  flightView.classList.toggle("hidden", view !== "flight");
+  xiangqiView.classList.toggle("hidden", view !== "xiangqi");
+}
+
+function startLobbyLoop() {
+  lobbyRunning = true;
+  lobby.resize();
+  let last = performance.now();
+  function frame(now) {
+    if (!lobbyRunning) return;
+    const dt = Math.min(0.033, (now - last) / 1000);
+    last = now;
+    lobby.update(dt);
+    lobby.render();
+    lobbyRaf = requestAnimationFrame(frame);
+  }
+  lobbyRaf = requestAnimationFrame(frame);
+}
+
+function stopLobbyLoop() {
+  lobbyRunning = false;
+  if (lobbyRaf) cancelAnimationFrame(lobbyRaf);
+  lobbyRaf = 0;
+}
+
+function enterGame(kind) {
+  if (switching || currentGame) return;
+  switching = true;
+  stopLobbyLoop();
+  try {
+    if (kind === "flight") {
+      remountCanvas("flight-canvas");
+      showView("flight");
+      flightView.offsetWidth;
+      currentGame = startFlightShooter({ onExit: exitToLobby });
+    } else {
+      remountCanvas("xiangqi-canvas");
+      showView("xiangqi");
+      xiangqiView.offsetWidth;
+      currentGame = startXiangqi({ onExit: exitToLobby });
+    }
+  } catch (err) {
+    currentGame = null;
+    showView("lobby");
+    startLobbyLoop();
+    throw err;
+  } finally {
+    switching = false;
+  }
+}
+
+function exitToLobby() {
+  if (switching || !currentGame) return;
+  switching = true;
+  try {
+    currentGame.dispose();
+    currentGame = null;
+    remountCanvas("flight-canvas");
+    remountCanvas("xiangqi-canvas");
+    showView("lobby");
+    startLobbyLoop();
+  } finally {
+    switching = false;
+  }
+}
+
+enterFlightBtn.addEventListener("click", () => enterGame("flight"));
+enterXiangqiBtn.addEventListener("click", () => enterGame("xiangqi"));
+
+showView("lobby");
+startLobbyLoop();
