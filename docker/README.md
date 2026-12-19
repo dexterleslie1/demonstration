@@ -341,6 +341,83 @@ docker volume prune
 
 
 
+## 构建缓存垃圾回收（`builder.gc`）
+
+> 官方文档：
+>
+> - https://docs.docker.com/build/cache/garbage-collection/
+> - https://docs.docker.com/reference/cli/dockerd/
+> - https://docs.docker.com/engine/daemon/
+
+Docker 默认 `docker` 驱动的 BuildKit 会按 `daemon.json` 中的 `builder.gc` 策略自动清理构建缓存。和一次性执行的 `docker builder prune` 不同，GC 会在守护进程启动后、以及构建结束后按策略定期清理。
+
+Linux 上配置文件一般是 `/etc/docker/daemon.json`。Docker Desktop 可在 Settings > Docker Engine 中编辑。
+
+```json
+{
+  "builder": {
+    "gc": {
+      "enabled": true,
+      "defaultKeepStorage": "20GB",
+      "policy": [
+        {"keepStorage": "10GB", "all": false},
+        {"keepStorage": "50GB", "all": true}
+      ]
+    }
+  }
+}
+```
+
+| 字段 | 作用 |
+| --- | --- |
+| `enabled` | 是否开启自动 GC。未写时默认开启。 |
+| `defaultKeepStorage` | 未自定义 `policy` 时，用来生成默认策略的缓存容量基准。文档示例里 Docker Desktop 默认就是 `20GB`。 |
+| `policy` | 自定义清理规则，按数组顺序依次执行。 |
+| `keepStorage` | 该条规则希望把缓存控制到的容量。 |
+| `all: false` | 默认行为，只清理未共享、可回收的构建缓存。 |
+| `all: true` | 连默认受保护的记录也纳入清理，包括与镜像层共享的缓存、internal 记录。 |
+
+上面这段配置按顺序执行：
+
+1. 开启 GC。
+2. 第一条规则：缓存超过 `10GB` 时，先删未共享的构建缓存，尽量压回 `10GB`。
+3. 第二条规则：如果共享/internal 缓存仍把总量顶上去，并且超过 `50GB`，再删这些受保护记录，尽量压回 `50GB`。
+
+因为已经写了自定义 `policy`，`defaultKeepStorage: "20GB"` 不会再用来生成默认策略。源码里这两类配置是互斥的：有 `policy` 就只用 `policy`。
+
+Docker Engine 28 起，官方新名字是：
+
+- `defaultKeepStorage` → `defaultReservedSpace`
+- `keepStorage` → `reservedSpace`
+- 另外新增了 `defaultMaxUsedSpace` / `maxUsedSpace`、`defaultMinFreeSpace` / `minFreeSpace`
+
+当前 Engine 仍把旧名字当作别名读取。新配置建议直接用新字段，例如 dockerd 文档里的写法：
+
+```json
+{
+  "builder": {
+    "gc": {
+      "enabled": true,
+      "defaultReservedSpace": "10GB",
+      "policy": [
+        { "maxUsedSpace": "512MB", "keepDuration": "48h", "filter": [ "type=source.local" ] },
+        { "reservedSpace": "10GB", "maxUsedSpace": "100GB", "keepDuration": "1440h" },
+        { "reservedSpace": "50GB", "minFreeSpace": "20GB", "maxUsedSpace": "200GB", "all": true }
+      ]
+    }
+  }
+}
+```
+
+改完后需要重启 Docker，`SIGHUP` 重载不会刷新 builder GC。生效结果可用下面命令查看实际应用的 GC 规则：
+
+```sh
+sudo systemctl restart docker
+docker buildx inspect
+```
+
+
+
 ## 环境变量用法
 
 ### dockerfile 中声明环境变量
