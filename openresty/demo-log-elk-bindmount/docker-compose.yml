@@ -1,0 +1,81 @@
+version: "3.0"
+
+services:
+  demo-openresty-log:
+    container_name: demo-openresty-log
+    image: registry.cn-hangzhou.aliyuncs.com/yyd-public/yyd-openresty:1.2.2
+    volumes:
+     - ./nginx.conf:/usr/local/openresty/nginx/conf/nginx.conf
+     # bind mount：JSON access_log 落到宿主机 ./logs
+     - ./logs:/var/log/openresty
+    env_file:
+      - .env
+    environment:
+      - TZ=Asia/Shanghai
+      # 多个 OpenResty 共用一套 ELK 时，用该字段区分来源实例
+      - APPLICATION_NAME=${APPLICATION_NAME}
+    ports:
+      - 80:80
+    depends_on:
+      - demo-elk-logstash
+
+  demo-filebeat:
+    image: docker.elastic.co/beats/filebeat:7.8.0
+    user: root
+    # 挂载的 filebeat.yml 常触发权限检查，demo 关闭严格校验
+    command: ["filebeat", "-e", "-strict.perms=false"]
+    volumes:
+      - ./filebeat.yml:/usr/share/filebeat/filebeat.yml:ro
+      # 与 OpenResty 共用同一宿主机目录
+      - ./logs:/var/log/openresty:ro
+    depends_on:
+      - demo-openresty-log
+      - demo-elk-logstash
+
+  # 以下 ELK 配置参考 demonstration/demo-elk/elk-es7
+  demo-elk-elasticsearch:
+    image: elasticsearch:7.8.0
+    environment:
+      - ES_JAVA_OPTS=-Xms512m -Xmx512m
+      - discovery.type=single-node
+      - http.cors.enabled=true
+      - http.cors.allow-origin=*
+      - TZ=Asia/Shanghai
+    ports:
+      - 9200:9200
+      - 9300:9300
+
+  demo-elk-kibana:
+    image: kibana:7.8.0
+    environment:
+      ELASTICSEARCH_HOSTS: http://demo-elk-elasticsearch:9200
+    ports:
+      - 5601:5601
+    depends_on:
+      - demo-elk-elasticsearch
+
+  demo-elk-logstash:
+    image: logstash:7.8.0
+    environment:
+      - xpack.monitoring.elasticsearch.hosts=[ "http://demo-elk-elasticsearch:9200" ]
+      - LS_JAVA_OPTS=-Xmx256m -Xms256m
+    volumes:
+      - ./logstash.conf:/usr/share/logstash/pipeline/logstash.conf
+    ports:
+      - 5044:5044
+    depends_on:
+      - demo-elk-elasticsearch
+
+  # ILM 初始化：ES 启动后执行一次，注册策略与索引模板
+  demo-elk-ilm-init:
+    image: curlimages/curl:8.5.0
+    volumes:
+      - ./ilm:/ilm:ro
+    environment:
+      - ES_URL=http://demo-elk-elasticsearch:9200
+    entrypoint: ["/bin/sh", "-c"]
+    command:
+      - "sh /ilm/init-ilm.sh"
+    depends_on:
+      - demo-elk-elasticsearch
+    restart: "no"

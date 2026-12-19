@@ -1,0 +1,16 @@
+filebeat.inputs:
+  - type: log
+    enabled: true
+    paths:
+      - /var/log/openresty/access.json
+    json.keys_under_root: true
+    json.add_error_key: true
+
+processors:
+  - add_fields:
+      target: ""
+      fields:
+        log_type: openresty
+
+output.logstash:
+  hosts: ["demo-elk-logstash:5044"]

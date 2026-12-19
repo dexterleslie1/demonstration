@@ -1,0 +1,2 @@
+k6 upload sample for demo-log-elk
+line-2: hello openresty access log

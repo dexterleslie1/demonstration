@@ -1,0 +1,99 @@
+version: "3.0"
+
+services:
+  demo-openresty-log:
+    container_name: demo-openresty-log-syslog-stdout
+    image: registry.cn-hangzhou.aliyuncs.com/yyd-public/yyd-openresty:1.2.2
+    volumes:
+     - ./nginx.conf:/usr/local/openresty/nginx/conf/nginx.conf
+    env_file:
+      - .env
+    environment:
+      - TZ=Asia/Shanghai
+      # 多个 OpenResty 共用一套 ELK 时，用该字段区分来源实例
+      - APPLICATION_NAME=${APPLICATION_NAME}
+    ports:
+      - 80:80
+    # Docker daemon 在宿主机侧把容器 stdout/stderr 发到 syslog，
+    # 因此地址必须是宿主机可达的 127.0.0.1:1514，不能写 Compose 服务名。
+    logging:
+      driver: syslog
+      options:
+        syslog-address: "tcp://127.0.0.1:1514"
+        syslog-facility: "local6"
+        syslog-format: "rfc3164"
+        tag: "openresty"
+    depends_on:
+      - demo-rsyslog
+    restart: on-failure
+
+  # 容器内 rsyslog：映射 1514 给 Docker daemon，再 TCP 转发 Logstash
+  # 不挂载宿主机 /dev/log、journal，也不使用宿主机 rsyslog
+  demo-rsyslog:
+    container_name: demo-rsyslog-stdout
+    image: rsyslog/rsyslog:2026-10
+    volumes:
+      - ./rsyslog.conf:/etc/rsyslog.conf:ro
+    environment:
+      - TZ=Asia/Shanghai
+    ports:
+      - "1514:1514"
+    # 限制 Docker 收集的 rsyslog stdout/stderr，避免 json-file 无限膨胀
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+    depends_on:
+      - demo-elk-logstash
+    healthcheck:
+      test: ["CMD-SHELL", "grep -q ':05EA' /proc/net/tcp"]
+      interval: 2s
+      timeout: 2s
+      retries: 20
+
+  # 以下 ELK 配置参考 demonstration/demo-elk/elk-es7
+  demo-elk-elasticsearch:
+    image: elasticsearch:7.8.0
+    environment:
+      - ES_JAVA_OPTS=-Xms512m -Xmx512m
+      - discovery.type=single-node
+      - http.cors.enabled=true
+      - http.cors.allow-origin=*
+      - TZ=Asia/Shanghai
+    ports:
+      - 9200:9200
+      - 9300:9300
+
+  demo-elk-kibana:
+    image: kibana:7.8.0
+    environment:
+      ELASTICSEARCH_HOSTS: http://demo-elk-elasticsearch:9200
+    ports:
+      - 5601:5601
+    depends_on:
+      - demo-elk-elasticsearch
+
+  demo-elk-logstash:
+    image: logstash:7.8.0
+    environment:
+      - xpack.monitoring.elasticsearch.hosts=[ "http://demo-elk-elasticsearch:9200" ]
+      - LS_JAVA_OPTS=-Xmx256m -Xms256m
+    volumes:
+      - ./logstash.conf:/usr/share/logstash/pipeline/logstash.conf
+    depends_on:
+      - demo-elk-elasticsearch
+
+  # ILM 初始化：ES 启动后执行一次，注册策略与索引模板
+  demo-elk-ilm-init:
+    image: curlimages/curl:8.5.0
+    volumes:
+      - ./ilm:/ilm:ro
+    environment:
+      - ES_URL=http://demo-elk-elasticsearch:9200
+    entrypoint: ["/bin/sh", "-c"]
+    command:
+      - "sh /ilm/init-ilm.sh"
+    depends_on:
+      - demo-elk-elasticsearch
+    restart: "no"

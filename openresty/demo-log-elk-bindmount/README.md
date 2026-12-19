@@ -1,0 +1,92 @@
+# OpenResty + ELK 日志演示
+
+ELK 配置参考 `demonstration/demo-elk/elk-es7`（Elasticsearch / Kibana / Logstash / Filebeat 7.8.0）。
+
+采集链路：OpenResty JSON `access_log` → 宿主机 `./logs`（bind mount）→ Filebeat → Logstash（Beats）→ Elasticsearch → Kibana。
+
+每条 access 日志由 Lua 组装，包含请求 **headers** / **query** / **post** / **request_body**，以及响应 **response_headers** / **response_body**（默认截断至 512KB，见 `resp_body_max`）。生产环境请对 `Authorization` / `Cookie` / `Set-Cookie` 等敏感头脱敏。
+
+多个 OpenResty 往同一套 ELK 写日志时，在 `.env` 里配置 `APPLICATION_NAME`，日志会写入字段 `application_name`，Kibana 可按该字段过滤。未设置时默认为 `openresty`。
+
+## 运行
+
+```bash
+mkdir -p logs
+
+# 按需修改 .env 中的 APPLICATION_NAME
+# APPLICATION_NAME=demo-openresty
+
+# 启动全部服务（OpenResty 使用镜像 registry.cn-hangzhou.aliyuncs.com/yyd-public/yyd-openresty:1.2.2）
+docker compose up -d
+```
+
+关闭：
+
+```bash
+docker compose down -v
+```
+
+## 验证
+
+- Elasticsearch：http://localhost:9200
+- Kibana：http://localhost:5601
+- 宿主机日志：`tail -f logs/access.json`
+
+```bash
+curl -s http://localhost/
+curl -s 'http://localhost:9200/openresty/_search?pretty'
+curl -s 'http://localhost:9200/openresty/_search?pretty' -H 'Content-Type: application/json' -d '{
+  "query": { "term": { "application_name.keyword": "demo-openresty" } }
+}'
+```
+
+### k6 压测（header / query / body）
+
+```bash
+# 每个接口只调用 1 次（共 6 条请求）
+k6 run k6-test-access-log.js
+
+# 可改目标地址
+BASE_URL=http://localhost k6 run k6-test-access-log.js
+```
+
+脚本依次各打 1 次：
+- GET：自定义 header + query
+- POST form：header + query + 表单 body（写入日志 `post`）
+- POST JSON：header + query + JSON body（写入日志 `request_body`）
+- POST 约 512KB JSON（≤ `client_body_buffer_size` 时可写入 `request_body`）
+- POST multipart：上传 `fixtures/upload-sample.txt`（见 `request_body`）
+- POST 约 1MB 文件（超过 buffer 时通常无 `request_body`）
+
+跑完后看 `logs/access.json` 或 Kibana 索引 `openresty*`。
+
+在 Kibana 中创建 Index Pattern `openresty*` 查看日志。
+
+### k6 基准压测 bm（测 Filebeat → ELK 延迟）
+
+```bash
+# 默认 2 VU × 15s，持续 POST 随机 JSON
+k6 run k6-bm-access-log.js
+
+BASE_URL=http://localhost VUS=4 DURATION=15s k6 run k6-bm-access-log.js
+```
+
+每条 JSON 含 `client_sent_at_ms`。压测结束后在 ES 对比 `@timestamp` 与 `request_body` 中的该字段，可估算端到端写入延迟：
+
+```bash
+curl -s 'http://localhost:9200/openresty/_search?pretty' -H 'Content-Type: application/json' -d '{
+  "size": 1,
+  "sort": [{ "@timestamp": "desc" }],
+  "query": { "match_phrase": { "headers.x-request-source": "k6-bm" } }
+}'
+```
+
+### 长字段高亮（highlight.max_analyzed_offset）
+
+参考 `elk-es7`：索引模板与 `init-ilm.sh` 将 `index.highlight.max_analyzed_offset` 设为 `3000000`，避免 Kibana 高亮超长字段时报错。对已存在索引，重启 `demo-elk-ilm-init` 或手动执行：
+
+```bash
+curl -X PUT "http://localhost:9200/openresty*/_settings" \
+  -H "Content-Type: application/json" \
+  -d '{"index.highlight.max_analyzed_offset": 3000000}'
+```

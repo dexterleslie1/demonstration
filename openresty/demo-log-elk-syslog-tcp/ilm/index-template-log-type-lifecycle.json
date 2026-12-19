@@ -1,0 +1,7 @@
+{
+  "index_patterns": ["openresty*"],
+  "settings": {
+    "index.lifecycle.name": "log-delete",
+    "index.highlight.max_analyzed_offset": 3000000
+  }
+}
