@@ -177,6 +177,10 @@ Scene（概念）  ──保存──►  .tscn（文件）
 
 一句话：这四个选项是在问「这个场景的根要以 2D 世界、3D 世界、UI 布局，还是别的节点类型为起点」，用来快速对齐坐标系与用途。
 
+## 在 Windows 上安装 Godot 开发环境
+
+访问 https://godotengine.org/，下载最新版本的 `Godot_v4.8-stable_win64.exe.zip`。解压后双击 `Godot_v4.8-stable_win64.exe` 即可运行，无需安装。
+
 ## 在 Ubuntu 20.04 上安装 Godot 开发环境
 
 Ubuntu 20.04 可通过 Snap 安装 Godot 4，用于游戏开发（编辑器、调试、导出均支持）：
