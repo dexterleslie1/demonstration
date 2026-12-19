@@ -12,7 +12,7 @@ ELK 配置参考 `demonstration/demo-elk/elk-es7`（Elasticsearch / Kibana / Log
 
 内置 `access_log syslog` 只能走 UDP，约 512KB 的 `request_body` 会触发 `Message too large`。本演示改为 Lua TCP 发送，因此 `k6-test-access-log.js` 的 6 条请求都可以进入 ELK。
 
-OpenResty 使用镜像 `registry.cn-hangzhou.aliyuncs.com/yyd-public/yyd-openresty:1.2.2`，已编译 NAXSI。`location /` 启用拦截：命中规则后内部转到 `/request_denied` 并返回 403。NAXSI 明细写到 OpenResty 错误日志（`docker logs demo-openresty-log-rsyslog`）。
+OpenResty 使用镜像 `registry.cn-hangzhou.aliyuncs.com/yyd-public/yyd-openresty:1.2.2`，已编译 NAXSI。`location /` 启用拦截：命中规则后内部转到 `/request_denied` 并返回 403。NAXSI 明细写到 OpenResty 错误日志（`docker logs demo-openresty-log-rsyslog`）。k6 使用的查询参数名 `from` 会命中 SQL 关键字规则 1000（`ARGS|NAME`）；压测 JSON 字段 `msg` 的随机串可能含 `0x` / `hex` / `from`，会命中规则 1002、1000。这些误报已在 `naxsi.rules` 中加白名单。
 
 ## 运行
 

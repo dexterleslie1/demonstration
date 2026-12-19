@@ -11,3 +11,8 @@ CheckRule "$XSS >= 8" BLOCK;
 
 BasicRule wl:2;
 BasicRule wl:16;
+
+# k6 查询参数名 from 会命中规则 1000（SQL 关键字 from），只放行 ARGS 参数名，参数值仍检查
+BasicRule wl:1000 "mz:$ARGS_VAR:from|NAME";
+# k6 /bm 的 JSON 字段 msg 为随机串，可能含 0x / hex / from，命中规则 1002、1000
+BasicRule wl:1000,1002 "mz:$URL:/bm|$BODY_VAR:msg";
