@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>中国象棋 · Three.js</title>
+    <link rel="stylesheet" href="./css/style.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "three": "https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.js",
+          "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.187.0/examples/jsm/"
+        }
+      }
+    </script>
+  </head>
+  <body>
+    <div id="app">
+      <div id="loading" class="loading">正在载入棋局…</div>
+      <canvas id="board-canvas"></canvas>
+      <aside class="hud">
+        <h1>中国象棋</h1>
+        <p class="sub">玩家执红</p>
+        <p id="status">红方行棋</p>
+        <div class="actions">
+          <button id="restart-btn" type="button">重新开局</button>
+          <button id="undo-btn" type="button">悔棋</button>
+        </div>
+        <div class="captured">
+          <div>红方被吃：<strong id="captured-red">无</strong></div>
+          <div>黑方被吃：<strong id="captured-black">无</strong></div>
+        </div>
+        <p class="hint">点选走子，拖拽旋转，滚轮缩放。黑方由电脑应着。</p>
+      </aside>
+    </div>
+    <script type="module">
+      const loading = document.getElementById("loading");
+      try {
+        await import("./js/main.js");
+        loading.classList.add("hidden");
+      } catch (err) {
+        loading.textContent = "载入失败，请通过本地 HTTP 服务打开本页，并确认可访问 Three.js CDN。";
+        console.error(err);
+      }
+    </script>
+  </body>
+</html>
