@@ -102,3 +102,12 @@ curl -X PUT "http://localhost:9200/openresty*/_settings" \
   -H "Content-Type: application/json" \
   -d '{"index.highlight.max_analyzed_offset": 3000000}'
 ```
+
+## 总结
+
+目前采用 **OpenResty TCP → rsyslog → Logstash**。
+
+另外两条采集链路的限制：
+
+- **OpenResty Bind Mount → Filebeat → Logstash**：日志文件 `access.json` 会无限膨胀，需要借助 crond 定期清理。
+- **OpenResty stdout + Docker syslog driver → rsyslog → Logstash**：Docker syslog driver 单条消息不能超过 16KB。
