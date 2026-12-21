@@ -4,7 +4,7 @@ ELK 配置参考 `demonstration/demo-elk/elk-es7`（Elasticsearch / Kibana / Log
 
 采集链路：OpenResty JSON `access_log` → 宿主机 `./logs`（bind mount）→ Filebeat → Logstash（Beats）→ Elasticsearch → Kibana。
 
-每条 access 日志由 Lua 组装，包含请求 **headers** / **query** / **post** / **request_body**，以及响应 **response_headers** / **response_body**（默认截断至 512KB，见 `resp_body_max`）。生产环境请对 `Authorization` / `Cookie` / `Set-Cookie` 等敏感头脱敏。
+每条 access 日志由 Lua 组装，包含请求 **headers** / **query** / **post** / **request_body**，以及响应 **response_headers** / **response_body**（默认截断至 512KB，见 `resp_body_max`）。验证码 PNG 等非 UTF-8 的 request/response body 会先转成 base64，并写入 `request_body_encoding` / `response_body_encoding`，避免 lua-cjson 输出非法 `\xHH` 导致 Logstash 解析失败。生产环境请对 `Authorization` / `Cookie` / `Set-Cookie` 等敏感头脱敏。
 
 多个 OpenResty 往同一套 ELK 写日志时，在 `.env` 里配置 `APPLICATION_NAME`，日志会写入字段 `application_name`，Kibana 可按该字段过滤。未设置时默认为 `openresty`。
 

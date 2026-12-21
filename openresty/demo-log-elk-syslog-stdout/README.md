@@ -6,7 +6,7 @@ ELK 配置参考 `demonstration/demo-elk/elk-es7`（Elasticsearch / Kibana / Log
 
 OpenResty 不再自己连 rsyslog，也不把 access 日志写到 `./logs/access.json`。rsyslog 仍跑在容器里，不依赖宿主机 rsyslog、journald、`/dev/log` 或 logrotate。Docker daemon 从宿主机侧发送 syslog，因此需要把容器 `1514` 映射出来。
 
-每条 access 日志由 Lua 组装，包含请求 **headers** / **query** / **post** / **request_body**（默认截断至 14KB，见 `req_body_max`），以及响应 **response_headers** / **response_body**（默认截断至 4KB，见 `resp_body_max`）。生产环境请对 `Authorization` / `Cookie` / `Set-Cookie` 等敏感头脱敏。
+每条 access 日志由 Lua 组装，包含请求 **headers** / **query** / **post** / **request_body**（默认截断至 14KB，见 `req_body_max`），以及响应 **response_headers** / **response_body**（默认截断至 4KB，见 `resp_body_max`）。验证码 PNG 等非 UTF-8 的 request/response body 会先转成 base64，并写入 `request_body_encoding` / `response_body_encoding`，避免 lua-cjson 输出非法 `\xHH` 导致 Logstash 解析失败。生产环境请对 `Authorization` / `Cookie` / `Set-Cookie` 等敏感头脱敏。
 
 多个 OpenResty 往同一套 ELK 写日志时，在 `.env` 里配置 `APPLICATION_NAME`，日志会写入字段 `application_name`，Kibana 可按该字段过滤。未设置时默认为 `openresty`。
 
