@@ -11,7 +11,7 @@
 >提醒：
 >
 >- `npm` 是和 `NodeJS`一起并存的，只要安装了`NodeJS`，`npm` 也安装好了，安装好 `NodeJS` 之后。打开终端，执行如下命令，检查是否安装成功。
->- `Ubuntu` 上可用 `nvm` 管理多版本 `NodeJS`，安装方式见下文 [`nvm`](#nvm) 章节。
+>- `Ubuntu` 和 `Windows 11` 上可用 `nvm` 管理多版本 `NodeJS`，安装方式见下文 [`nvm`](#nvm) 章节。
 
 
 
@@ -30,6 +30,8 @@ node -v
 ### `Windows`
 
 到 `nodejs` 官网 https://nodejs.org/en/download 下载 `msi` 安装包，双击 `msi` 安装包根据提示安装
+
+`Windows 11` 如需管理多版本 `NodeJS`，见下文 [`nvm`](#nvm) 章节中的 `Windows 11` 安装说明。
 
 查看 `node` 版本
 
@@ -317,7 +319,7 @@ npm list @vue/cli-service
 
 ## `nvm`
 
-`nvm` 用于在同一台机器上安装并切换多个 `NodeJS` 版本。官方安装脚本依赖 `raw.githubusercontent.com`，国内常无法访问；`nvm ls-remote` 也可能卡住，可配合国内镜像使用。
+`nvm` 用于在同一台机器上安装并切换多个 `NodeJS` 版本。`Ubuntu` 使用 [`nvm-sh/nvm`](https://github.com/nvm-sh/nvm)，`Windows` 使用 [`nvm-windows`](https://github.com/nvm-windows/nvm)，两边命令不完全相同。国内访问 `GitHub` 或 `Node` 官方源可能较慢，可配合国内镜像使用。
 
 
 
@@ -390,6 +392,70 @@ node -v
 
 ```sh
 nvm alias default 14.16.0
+```
+
+
+
+### `Windows 11` 安装 `nvm`
+
+`Windows` 使用 `nvm-windows`。`Windows 11` 可用官方安装包安装。
+
+安装前可先打开 `PowerShell` 执行 `nvm env`。若已能输出 `nvm` 版本，说明本机已经装好。
+
+到 [nvm-windows Releases](https://github.com/nvm-windows/nvm/releases) 下载安装包：
+
+- Intel / AMD 电脑：`nvm-<版本号>-x64-setup.exe`
+- ARM64 电脑：`nvm-<版本号>-arm64-setup.exe`
+
+例如当前 `v2.1.0`，Intel / AMD 电脑可直接下载：
+
+```text
+https://github.com/nvm-windows/nvm/releases/download/v2.1.0/nvm-2.1.0-x64-setup.exe
+```
+
+双击安装包，按向导完成安装。请用普通用户运行安装程序。
+
+> 注意：
+>
+> - 请用普通用户运行 Community 安装程序。以管理员身份运行时，只会给管理员账户配置 `nvm`。
+> - 若本机已安装官网 `msi` 版 `NodeJS`，安装向导会提示接管该版本。接管后会卸载官网安装，避免与 `nvm` 抢占 `PATH`。
+> - 安装完成后关闭并重新打开 `PowerShell`，再执行后续命令。
+
+验证 `nvm` 是否安装成功：
+
+```powershell
+nvm env
+```
+
+国内加速下载 `Node` 二进制：
+
+```powershell
+nvm config set node_mirror=https://npmmirror.com/mirrors/node,https://nodejs.org/dist
+nvm config get node_mirror
+```
+
+用 `nvm` 安装并切换 `NodeJS`：
+
+```powershell
+nvm install lts
+nvm use lts
+node -v
+npm -v
+```
+
+切换到指定版本 `14.16.0`：
+
+```powershell
+nvm install 14.16.0
+nvm use 14.16.0
+node -v
+```
+
+`nvm use` 会把该版本设为默认版本，新开终端自动生效。查看已安装版本和当前默认版本：
+
+```powershell
+nvm list
+nvm default
 ```
 
 
