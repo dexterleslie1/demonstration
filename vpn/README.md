@@ -1138,6 +1138,11 @@ PING 192.168.1.1 (192.168.1.1): 56 data bytes
 
 ## TailScale总结
 
+如下：
+
+- 使用一段时间，一般RDP比较顺畅，偶尔在晚上时段可能是网络提供商UDP限流问题RDP不那么顺畅。
+- 支持使用Grant表达式控制VPN设备允许接入内网指定的IP地址而拒绝接入其他IP地址。
+
 ## TailScale信息
 
 访问 https://tailscale.com/ 使用GitHub登录TailScale。
@@ -2175,3 +2180,244 @@ Tailscale 的连接建立过程非常智能，遵循一个“优先级”：
 
 ```
 
+## TailScale VPN搭建
+
+### 注册账号并创建Key
+
+登录账号：访问 https://tailscale.com/ 使用喜欢的方式登录TailScale。
+
+创建Key：访问 https://login.tailscale.com/admin/settings/keys 创建Auth Keys，Auth Keys Reusable勾选，Expiration设置为90天。
+
+### 配置客户端 - Windows11
+
+访问 https://tailscale.com/download 下载客户端并根据提示安装客户端，运行TailScale客户端后点击`托盘图标`>`Log in...`，复制浏览器中的链接地址发送给管理员授权设置访问TailScale网络。
+
+管理员在自己的操作系统（注意：不是客户端的操作系统）访问客户端发来的链接登录并授权即可。
+
+授权后管理员登录TailScale控制台找到对应的客户端点击`Disable key expiry`和`Edit machine name...`分别禁用客户端过期和修改客户端名称。
+
+### 配置客户端 - macOS
+
+访问 https://tailscale.com/download/mac 下载TailScale客户端并根据提示安装（授予安装过程提示的权限）。
+
+加入TailScale网络：打开Terminal执行下面命令（每次重启系统后都需要运行下面命令）
+
+>tskey-auth-xxx是上面创建的Key
+
+```sh
+/Applications/Tailscale.app/Contents/MacOS/Tailscale login --auth-key tskey-auth-xxx --accept-routes
+```
+
+管理员登录TailScale控制台找到对应的客户端点击`Disable key expiry`和`Edit machine name...`分别禁用客户端过期和修改客户端名称。
+
+### 配置子网路由主机Ubuntu
+
+在公司的Ubuntu上配置子网路由为公司网络192.168.1.0/24，步骤如下：
+
+1. 公司Ubuntu异地组网主机安装TailScale
+
+   安装TailScale客户端
+
+   ```sh
+   curl -fsSL https://tailscale.com/install.sh | sh
+   ```
+
+   启动TailScale客户端
+
+   ```sh
+   sudo tailscale up
+   ```
+
+   复制链接 https://login.tailscale.com/a/xxx 授权TailScale客户端接入TailScale网络。
+
+2. 启用IP转发
+
+   ```sh
+   echo 'net.ipv4.ip_forward = 1' | sudo tee -a /etc/sysctl.d/99-tailscale.conf
+   echo 'net.ipv6.conf.all.forwarding = 1' | sudo tee -a /etc/sysctl.d/99-tailscale.conf
+   sudo sysctl -p /etc/sysctl.d/99-tailscale.conf
+   ```
+
+3. 为公司Ubuntu主机发布子网路由。将以下示例中的子网替换为您网络中的子网。
+
+   ```sh
+   sudo tailscale set --advertise-routes=192.168.1.0/24
+   ```
+
+4. 转到管理控制台的[Machines](https://login.tailscale.com/admin/machines)页面，并在列表中找到该设备。它应该会显示**Subnets**徽章。
+
+5. 选择`...`图标菜单，然后选择**Edit route settings**。
+
+6. 选中与要通告的子网路由对应的 IP 地址范围框，然后选择**Save**。
+
+在另一台Windows11测试公司子网的连通性
+
+```cmd
+ping 192.168.1.1 -t
+```
+
+### 配置自建DERP服务器
+
+1. 访问 https://go.dev/dl/go1.23.2.linux-amd64.tar.gz 下载go安装包
+
+2. 解压go安装包
+
+   ```sh
+   rm -rf /usr/local/go && tar -C /usr/local -xzf go1.23.2.linux-amd64.tar.gz
+   ```
+
+3. 创建/etc/profile.d/go.sh文件内容如下：
+
+   ```sh
+   #!/bin/bash
+   
+   export GOPROXY=https://goproxy.cn
+   export GO111MODULE=on
+   export PATH=$PATH:/usr/local/go/bin
+   ```
+
+4. 加载/etc/profile.d/go.sh配置查看go版本
+
+   ```sh
+   source /etc/profile.d/go.sh
+   go version
+   ```
+
+5. 拉取derper源代码
+
+   ```sh
+   # v1.90.1版本
+   go install tailscale.com/cmd/derper@75b0c6f
+   ```
+
+6. 修改derper源代码以支持https自签名证书
+
+   ```sh
+   # 进入到编译好的文件夹(不要直接复制命令，按实际情况填写,配合 Tab 按键补全路径)
+   cd /root/go/pkg/mod/tailscale.com@@v1.90.1/cmd/derper/
+   
+   # 编辑 cert.go 文件
+   vim cert.go
+   
+   # 找到以下内容并将部分代码注释
+   // 原始代码
+   func (m *manualCertManager) getCertificate(hi *tls.ClientHelloInfo) (*tls.Certificate, error) {
+       if hi.ServerName != m.hostname {
+           return nil, fmt.Errorf("cert mismatch with hostname: %q", hi.ServerName)
+       }
+       
+   // 改为
+   func (m *manualCertManager) getCertificate(hi *tls.ClientHelloInfo) (*tls.Certificate, error) {
+       // if hi.ServerName != m.hostname {
+       //     return nil, fmt.Errorf("cert mismatch with hostname: %q", hi.ServerName)
+       // }
+   ```
+
+7. 编译并输出到 /etc/derp/
+
+   ```sh
+   go build -o /etc/derp/derper
+   ```
+
+8. 查看是否存在 derper 文件
+
+   ```sh
+   ls /etc/derp
+   ```
+
+9. 自签证书(derp.myself.com可随意编写，命令中四处需要一致)
+
+   ```sh
+   cd /etc/derp
+   
+   openssl req -x509 -newkey rsa:4096 -sha256 -days 3650 -nodes -keyout /etc/derp/derp.myself.com.key -out /etc/derp/derp.myself.com.crt -subj "/CN=derp.myself.com" -addext "subjectAltName=DNS:derp.myself.com"
+   ```
+
+10. 防火墙开放33445(tcp)、3478(udp)端口
+
+11. 设置开机自启，创建/etc/systemd/system/derp.service内容如下：
+
+    ```ini
+    [Unit]
+    Description=TS Derper
+    After=network.target
+    Wants=network.target
+    
+    [Service]
+    User=root
+    Restart=always
+    ExecStart=/etc/derp/derper -hostname derp.myself.com -a :33445 -stun -stun-port 3478 -http-port 33446 -certmode manual -certdir /etc/derp
+    RestartPreventExitStatus=1
+    
+    [Install]
+    WantedBy=multi-user.target
+    
+    ```
+
+12. 设置开机自启
+
+    ```sh
+    systemctl enable derp && systemctl start derp
+    ```
+
+13. 验证 DERP 服务，浏览器打开：https://ip:33445 页面正常显示 DERP 即可
+
+14. 修改 Tailscale 配置文件
+
+    打开 Tailscale 控制台 https://login.tailscale.com/admin/acls/file，添加以下内容：
+
+    - IPv4 修改为自己服务器的 IP
+    - RegionCode 自定义即可
+    - RegionName 自定义即可
+
+    ```json
+    "derpMap": {
+    		"OmitDefaultRegions": true,
+    		"Regions": {
+    			"901": {
+    				"RegionID":   901,
+    				"RegionCode": "myderp",
+    				"RegionName": "My Derper",
+    				"Nodes": [
+    					{
+    						"Name":             "901",
+    						"RegionID":         901,
+    						"IPv4":             "x.x.x.x",
+    						"DERPPort":         33445,
+    						"STUNPort":         3478,
+    						"InsecureForTests": true,
+    					},
+    				],
+    			},
+    		},
+    	},
+    ```
+
+15. 检查可用性
+
+    在任意连接 Tailscale 的电脑上终端输入
+
+    ```sh
+    $ tailscale netcheck
+    2025/11/23 13:09:56 portmap: monitor: gateway and self IP changed: gw=192.168.3.1 self=192.168.3.2
+    
+    Report:
+            * Time: 2025-11-23T05:09:56.8883279Z
+            * UDP: true
+            * IPv4: yes, x.x.x.x:1211
+            * IPv6: no, but OS has support
+            * MappingVariesByDestIP:
+            * PortMapping:
+            * Nearest DERP: My Derper
+            * DERP latency:
+                    - myderp: 36.9ms  (My Derper)
+                    
+    $ tailscale status
+    100.88.180.26  mywindows11           dexterleslie1@  windows  -
+    100.79.178.86  ubuntu-subnet-office  dexterleslie1@  linux    active; relay "myderp", tx 34637196 rx 712989676
+    100.72.248.83  windows11home-vm      dexterleslie1@  windows  offline, last seen 1h ago
+    
+    # Health check:
+    #     - Tailscale can't reach the configured DNS servers. Internet connectivity may be affected.
+    #     - Tailscale could not establish an encrypted connection with '""': likely intercepted connection; certificate is self-signed by O=Internet Widgits Pty Ltd,ST=Some-State,C=AU
+    ```
