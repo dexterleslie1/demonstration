@@ -1,0 +1,363 @@
+<!DOCTYPE html>
+<html ng-app="app">
+<head>
+    <meta charset="UTF-8">
+    <title>部门管理</title>
+    <script src="/js/angular.min.js"></script>
+    <link rel="stylesheet" href="/css/styles.css">
+    <!-- Include angular-tree-control -->
+    <script src="/js/angular-tree-control/angular-tree-control.js"></script>
+    <script src="/js/angular-tree-control/context-menu.js"></script>
+    <link rel="stylesheet" href="/js/angular-tree-control/css/tree-control.css">
+    <link rel="stylesheet" href="/js/angular-tree-control/css/tree-control-attribute.css">
+    <style>
+        .dept-tree {
+            margin: 20px 0;
+        }
+        .tree-node {
+            margin: 5px 0;
+            padding-left: 20px;
+        }
+        .dept-tree .tree-node .tree-node {
+            padding-left: 40px;
+        }
+        .tree-node.parent {
+            font-weight: bold;
+            cursor: pointer;
+        }
+        .tree-node.parent:before {
+            content: "▼ ";
+            font-size: 12px;
+        }
+        .tree-node.parent.collapsed:before {
+            content: "▶ ";
+        }
+        .tree-node.child {
+            font-size: 14px;
+        }
+        .search-area {
+            margin: 20px 0;
+            padding: 15px;
+            background: #f5f5f5;
+            border-radius: 5px;
+        }
+        .add-area {
+            margin: 20px 0;
+            padding: 15px;
+            background: #f5f5f5;
+            border-radius: 5px;
+        }
+        .form-group {
+            margin: 10px 0;
+        }
+        .form-group label {
+            display: inline-block;
+            width: 100px;
+            font-weight: bold;
+        }
+        .form-group input, .form-group select {
+            padding: 5px;
+            width: 200px;
+        }
+        .btn {
+            padding: 8px 15px;
+            margin: 5px;
+            border: none;
+            border-radius: 3px;
+            cursor: pointer;
+        }
+        .btn-primary {
+            background: #007bff;
+            color: white;
+        }
+        .btn-danger {
+            background: #dc3545;
+            color: white;
+        }
+        .btn-secondary {
+            background: #6c757d;
+            color: white;
+        }
+        .message {
+            padding: 10px;
+            margin: 10px 0;
+            border-radius: 3px;
+        }
+        .message.success {
+            background: #d4edda;
+            color: #155724;
+            border: 1px solid #c3e6cb;
+        }
+        .message.error {
+            background: #f8d7da;
+            color: #721c24;
+            border: 1px solid #f5c6cb;
+        }
+    </style>
+</head>
+<body>
+    <div class="container" ng-controller="DeptController">
+        <h1>部门管理</h1>
+        
+        <!-- 消息提示 -->
+        <div ng-if="message" class="message" ng-class="{'success': messageType === 'success', 'error': messageType === 'error'}">
+            <p>{{message}}</p>
+        </div>
+        
+        <!-- 查询区域 -->
+        <div class="search-area">
+            <h3>部门查询</h3>
+            <div class="form-group">
+                <label for="searchName">部门名称:</label>
+                <input type="text" id="searchName" ng-model="searchName" placeholder="输入部门名称">
+                <button class="btn btn-primary" ng-click="searchDept()">查询</button>
+                <button class="btn btn-secondary" ng-click="resetSearch()">重置</button>
+            </div>
+        </div>
+        
+        <!-- 添加部门区域 -->
+        <div class="add-area">
+            <h3>添加部门</h3>
+            <div class="form-group">
+                <label for="deptName">部门名称:</label>
+                <input type="text" id="deptName" ng-model="newDept.name" required>
+            </div>
+            <div class="form-group">
+                <label for="parentDept">上级部门:</label>
+                <select id="parentDept" ng-model="newDept.parentId">
+                    <option value="0">顶级部门</option>
+                    <option ng-repeat="dept in allDepts" value="{{dept.id}}">{{dept.name}}</option>
+                </select>
+            </div>
+            <div class="form-group">
+                <label for="orderNum">排序号:</label>
+                <input type="number" id="orderNum" ng-model="newDept.orderNum" required>
+            </div>
+            <button class="btn btn-primary" ng-click="addDept()">添加部门</button>
+            <button class="btn btn-secondary" ng-click="resetForm()">重置</button>
+        </div>
+        
+        <!-- 部门树形展示 -->
+        <div class="dept-tree">
+            <h3>部门树形结构</h3>
+            <div ng-if="deptTree.length === 0" class="message">暂无部门数据</div>
+            <treecontrol class="tree-classic" 
+                        tree-model="deptTree" 
+                        options="treeOptions" 
+                        selected-node="selectedNode"
+                        expanded-nodes="expandedNodes">
+                {{node.name}} 
+                <button class="btn btn-danger btn-sm" 
+                        ng-click="deleteDept(node.id, $event)">删除</button>
+            </treecontrol>
+        </div>
+        
+        <!-- 返回首页 -->
+        <div class="links">
+            <a href="/">返回首页</a>
+        </div>
+    </div>
+
+    <script>
+        // 定义 AngularJS 应用
+        var app = angular.module('app', ['treeControl']);
+        
+        // 定义部门控制器
+        app.controller('DeptController', function($scope, $http) {
+            // 部门树形数据
+            $scope.deptTree = [];
+            // 所有部门列表（用于下拉选择）
+            $scope.allDepts = [];
+            // 新部门数据
+            $scope.newDept = {
+                name: '',
+                parentId: 0,
+                orderNum: 0
+            };
+            // 查询条件
+            $scope.searchName = '';
+            // 消息提示
+            $scope.message = '';
+            $scope.messageType = '';
+            // 选中节点
+            $scope.selectedNode = null;
+            // 树选项配置
+            $scope.treeOptions = {
+                nodeChildren: "children",
+                dirSelectable: true,
+                allowDeselect: true
+            };
+            
+            // 加载部门树形结构
+            $scope.loadDeptTree = function() {
+                $http.get('/api/v1/dept/tree')
+                    .then(function(response) {
+                        if (response.data.code === 0) {
+                            $scope.deptTree = response.data.data;
+                            // 默认展开所有节点
+                            $scope.expandedNodes = [];
+                            function expandAllNodes(nodes) {
+                                nodes.forEach(function(node) {
+                                    $scope.expandedNodes.push(node);
+                                    if (node.children && node.children.length > 0) {
+                                        expandAllNodes(node.children);
+                                    }
+                                });
+                            }
+                            expandAllNodes($scope.deptTree);
+                        } else {
+                            $scope.showMessage('加载部门树失败: ' + response.data.msg, 'error');
+                        }
+                    }, function(error) {
+                        $scope.showMessage('加载部门树出错: ' + error.statusText, 'error');
+                    });
+            };
+            
+            // 加载所有部门（用于下拉选择）
+            $scope.loadAllDepts = function() {
+                $http.get('/api/v1/dept/list')
+                    .then(function(response) {
+                        if (response.data.code === 0) {
+                            $scope.allDepts = response.data.data;
+                        } else {
+                            console.error('加载部门列表失败:', response.data.msg);
+                        }
+                    }, function(error) {
+                        console.error('加载部门列表出错:', error);
+                    });
+            };
+            
+            // 添加部门
+            $scope.addDept = function() {
+                if (!$scope.newDept.name || !$scope.newDept.orderNum) {
+                    $scope.showMessage('请填写完整的部门信息', 'error');
+                    return;
+                }
+                
+                $http.post('/api/v1/dept/add', $scope.newDept)
+                    .then(function(response) {
+                        if (response.data.code === 0) {
+                            $scope.showMessage('添加部门成功', 'success');
+                            $scope.resetForm();
+                            $scope.loadDeptTree();
+                            $scope.loadAllDepts();
+                        } else {
+                            $scope.showMessage('添加部门失败: ' + response.data.msg, 'error');
+                        }
+                    }, function(error) {
+                        $scope.showMessage('添加部门出错: ' + error.statusText, 'error');
+                    });
+            };
+            
+            // 删除部门
+            $scope.deleteDept = function(id, event) {
+                // 阻止事件冒泡，避免触发父节点的展开/折叠
+                event.stopPropagation();
+                
+                if (confirm('确定要删除该部门吗？')) {
+                    $http.delete('/api/v1/dept/delete/' + id)
+                        .then(function(response) {
+                            if (response.data.code === 0) {
+                                $scope.showMessage('删除部门成功', 'success');
+                                $scope.loadDeptTree();
+                                $scope.loadAllDepts();
+                            } else {
+                                $scope.showMessage('删除部门失败: ' + response.data.msg, 'error');
+                            }
+                        }, function(error) {
+                            $scope.showMessage('删除部门出错: ' + error.statusText, 'error');
+                        });
+                }
+            };
+            
+            // 查询部门
+            $scope.searchDept = function() {
+                if (!$scope.searchName) {
+                    $scope.loadDeptTree();
+                    return;
+                }
+                
+                $http.get('/api/v1/dept/search?name=' + $scope.searchName)
+                    .then(function(response) {
+                        if (response.data.code === 0) {
+                            // 将查询结果转换为树形结构
+                            $scope.deptTree = $scope.convertToTree(response.data.data);
+                        } else {
+                            $scope.showMessage('查询部门失败: ' + response.data.msg, 'error');
+                        }
+                    }, function(error) {
+                        $scope.showMessage('查询部门出错: ' + error.statusText, 'error');
+                    });
+            };
+            
+            // 重置查询
+            $scope.resetSearch = function() {
+                $scope.searchName = '';
+                $scope.loadDeptTree();
+            };
+            
+            // 重置表单
+            $scope.resetForm = function() {
+                $scope.newDept = {
+                    name: '',
+                    parentId: 0,
+                    orderNum: 0
+                };
+            };
+            
+            // 将部门列表转换为树形结构
+            $scope.convertToTree = function(deptList) {
+                var allDeptsMap = {};
+                var tree = [];
+                
+                // 构建部门ID到部门对象的映射
+                deptList.forEach(function(dept) {
+                    allDeptsMap[dept.id] = dept;
+                    dept.children = [];
+                });
+                
+                // 构建树形结构
+                deptList.forEach(function(dept) {
+                    if (dept.parentId === 0 || !allDeptsMap[dept.parentId]) {
+                        // 根节点
+                        tree.push(dept);
+                    } else {
+                        // 子节点
+                        allDeptsMap[dept.parentId].children.push(dept);
+                    }
+                });
+                
+                // 默认展开所有节点
+                $scope.expandedNodes = [];
+                function expandAllNodes(nodes) {
+                    nodes.forEach(function(node) {
+                        $scope.expandedNodes.push(node);
+                        if (node.children && node.children.length > 0) {
+                            expandAllNodes(node.children);
+                        }
+                    });
+                }
+                expandAllNodes(tree);
+                
+                return tree;
+            };
+            
+            // 显示消息
+            $scope.showMessage = function(msg, type) {
+                $scope.message = msg;
+                $scope.messageType = type;
+                // 3秒后自动隐藏消息
+                setTimeout(function() {
+                    $scope.$apply(function() {
+                        $scope.message = '';
+                    });
+                }, 3000);
+            };
+            
+            // 初始化数据
+            $scope.loadDeptTree();
+            $scope.loadAllDepts();
+        });
+    </script>
+</body>
+</html>

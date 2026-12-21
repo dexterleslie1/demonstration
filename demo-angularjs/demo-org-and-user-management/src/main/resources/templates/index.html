@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html ng-app="app">
+<head>
+    <meta charset="UTF-8">
+    <title>{{appTitle}}</title>
+    <script src="/js/angular.min.js"></script>
+    <link rel="stylesheet" href="/css/styles.css">
+</head>
+<body>
+    <div class="container" ng-controller="MainController">
+        <h1>{{appTitle}}</h1>
+        <div class="message">
+            <p>{{message}}</p>
+        </div>
+        
+
+
+        
+        <div class="links">
+            <h2>功能链接</h2>
+            <a href="/dept.html">部门管理</a>
+        </div>
+    </div>
+
+    <script>
+        // 定义 AngularJS 应用
+        var app = angular.module('app', []);
+        
+        // 定义主控制器
+        app.controller('MainController', function($scope, $http) {
+            // 应用标题
+            $scope.appTitle = '组织与用户管理系统';
+            
+            // 欢迎消息
+            $scope.message = '欢迎使用 AngularJS 1.x 构建的组织与用户管理系统';
+            
+
+            
+            // 用户列表
+            $scope.users = [];
+            
+            // 部门列表
+            $scope.depts = [];
+            
+            // 加载部门列表
+            $scope.loadDepts = function() {
+                $http.get('/api/v1/dept/list')
+                    .then(function(response) {
+                        if (response.data.code === 0) {
+                            $scope.depts = response.data.data;
+                        } else {
+                            console.error('加载部门列表失败:', response.data.msg);
+                        }
+                    }, function(error) {
+                        console.error('加载部门列表出错:', error);
+                    });
+            };
+            
+            // 加载用户列表
+            $scope.loadUsers = function() {
+                $http.get('/api/v1/user/list')
+                    .then(function(response) {
+                        if (response.data.code === 0) {
+                            $scope.users = response.data.data;
+                        } else {
+                            console.error('加载用户列表失败:', response.data.msg);
+                        }
+                    }, function(error) {
+                        console.error('加载用户列表出错:', error);
+                    });
+            };
+            
+            // 初始化数据
+            $scope.loadDepts();
+            $scope.loadUsers();
+        });
+    </script>
+</body>
+</html>

@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html ng-app="dropdownTreeDemo">
+<head>
+    <meta charset="UTF-8">
+    <title>AngularJS Dropdown Tree 演示</title>
+    
+    <!-- 引入 AngularJS -->
+    <script src="https://cdn.jsdelivr.net/npm/angular@1.8.2/angular.min.js"></script>
+    
+    <!-- 引入 Bootstrap CSS -->
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@3.3.7/dist/css/bootstrap.min.css">
+    
+    <!-- 引入 Font Awesome -->
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/font-awesome@4.7.0/css/font-awesome.min.css">
+    
+    <!-- 引入 angularjs-dropdown-tree CSS -->
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/angularjs-dropdown-tree@0.0.5/angularjs-dropdown-tree.css">
+    
+    <!-- 引入 angularjs-dropdown-tree JS -->
+    <script src="https://cdn.jsdelivr.net/npm/angularjs-dropdown-tree@0.0.5/angularjs-dropdown-tree.js"></script>
+    
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            margin: 20px;
+            padding: 20px;
+        }
+        .demo-container {
+            margin: 20px 0;
+            padding: 20px;
+            border: 1px solid #ccc;
+            border-radius: 5px;
+            width: 600px;
+        }
+        .selected-info {
+            margin-top: 20px;
+            padding: 10px;
+            background-color: #f0f0f0;
+            border-radius: 5px;
+        }
+    </style>
+</head>
+<body ng-controller="DropdownTreeController">
+    <h1>AngularJS Dropdown Tree 演示</h1>
+    
+    <div class="demo-container">
+        <h3>基本用法</h3>
+        <p>点击下拉菜单选择项目：</p>
+        <div angularjs-dropdown-tree name="exampleTree" options="treeOptions" selected-model="selectedItems"></div>
+        
+        <div class="selected-info">
+            <h4>选中的项目：</h4>
+            <div ng-if="selectedItems.length > 0">
+                <ul>
+                    <li ng-repeat="item in selectedItems">{{ item.name }}</li>
+                </ul>
+            </div>
+            <div ng-if="selectedItems.length === 0">
+                未选择任何项目
+            </div>
+        </div>
+    </div>
+    
+    <div class="demo-container">
+        <h3>自定义配置</h3>
+        <p>带有搜索功能和选择限制的下拉树：</p>
+        <div angularjs-dropdown-tree name="customTree" options="customTreeOptions" selected-model="customSelectedItems"></div>
+        
+        <div class="selected-info">
+            <h4>选中的项目（最多2个）：</h4>
+            <div ng-if="customSelectedItems.length > 0">
+                <ul>
+                    <li ng-repeat="item in customSelectedItems">{{ item.name }}</li>
+                </ul>
+            </div>
+            <div ng-if="customSelectedItems.length === 0">
+                未选择任何项目
+            </div>
+        </div>
+    </div>
+    
+    <!-- 引入应用脚本 -->
+    <script src="app.js"></script>
+</body>
+</html>

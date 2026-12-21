@@ -1,0 +1,9 @@
+{
+  "name": "angularjs-dropdown-tree-demo",
+  "version": "1.0.0",
+  "description": "Demo for angularjs-dropdown-tree usage with AngularJS 1.x",
+  "dependencies": {
+    "angular": "^1.8.2",
+    "angularjs-dropdown-tree": "^0.0.5"
+  }
+}
