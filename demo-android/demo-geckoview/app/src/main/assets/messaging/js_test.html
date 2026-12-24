@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>GeckoView测试</title>
+    <script src="js_test.js"></script>
+    <style>
+        .container {
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            margin-top: 40px;
+        }
+        .container > div {
+            margin: 12px;
+        }
+        button {
+            font-size: 28px;
+            padding: 12px 24px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div id="displayDiv" style="background-color: yellowgreen; font-size: 28px;">GeckoView 测试页面</div>
+        <div>
+            <button id="buttonJsCallAndroidApi">JS调用Android接口</button>
+        </div>
+        <div>
+            <button id="buttonOverrideUrlLoading">URL加载拦截</button>
+        </div>
+    </div>
+</body>
+</html>
