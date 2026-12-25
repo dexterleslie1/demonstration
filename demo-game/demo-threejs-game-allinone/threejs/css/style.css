@@ -230,8 +230,14 @@ button {
   cursor: pointer;
 }
 
-button:hover:not(:disabled) {
+button:hover:not(:disabled),
+button:focus {
   background: #1b4668;
+}
+
+button:focus {
+  outline: 2px solid var(--gold);
+  outline-offset: 2px;
 }
 
 button:disabled {
@@ -351,6 +357,10 @@ button:disabled {
 
 .loading.hidden {
   display: none;
+}
+
+#exit-confirm {
+  z-index: 10;
 }
 
 @media (max-width: 720px) {

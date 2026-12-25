@@ -8,6 +8,9 @@ const flightView = document.getElementById("flight-view");
 const xiangqiView = document.getElementById("xiangqi-view");
 const enterFlightBtn = document.getElementById("enter-flight");
 const enterXiangqiBtn = document.getElementById("enter-xiangqi");
+const exitConfirm = document.getElementById("exit-confirm");
+const exitCancelBtn = document.getElementById("exit-cancel-btn");
+const exitOkBtn = document.getElementById("exit-ok-btn");
 
 const loading = document.getElementById("loading");
 const lobbyCanvas = document.getElementById("lobby-canvas");
@@ -57,8 +60,29 @@ function stopLobbyLoop() {
   lobbyRaf = 0;
 }
 
+function isExitConfirmOpen() {
+  return !exitConfirm.classList.contains("hidden");
+}
+
+function showExitConfirm() {
+  exitConfirm.classList.remove("hidden");
+  exitCancelBtn.focus();
+}
+
+function hideExitConfirm() {
+  exitConfirm.classList.add("hidden");
+}
+
+function exitApp() {
+  if (window.AndroidApp && typeof window.AndroidApp.exitApp === "function") {
+    window.AndroidApp.exitApp();
+    return;
+  }
+  hideExitConfirm();
+}
+
 function enterGame(kind) {
-  if (switching || currentGame) return;
+  if (switching || currentGame || isExitConfirmOpen()) return;
   switching = true;
   stopLobbyLoop();
   try {
@@ -100,8 +124,15 @@ function exitToLobby() {
 
 function handleTvBack() {
   if (switching) return true;
-  if (!currentGame) return false;
-  exitToLobby();
+  if (currentGame) {
+    exitToLobby();
+    return true;
+  }
+  if (isExitConfirmOpen()) {
+    hideExitConfirm();
+    return true;
+  }
+  showExitConfirm();
   return true;
 }
 
@@ -120,6 +151,8 @@ function startApp() {
     lobby = new LobbyScene(lobbyCanvas);
     enterFlightBtn.addEventListener("click", () => enterGame("flight"));
     enterXiangqiBtn.addEventListener("click", () => enterGame("xiangqi"));
+    exitCancelBtn.addEventListener("click", hideExitConfirm);
+    exitOkBtn.addEventListener("click", exitApp);
     window.addEventListener("keydown", onAppKeyDown);
     window.__handleTvBack = handleTvBack;
     showView("lobby");
@@ -134,6 +167,9 @@ function startApp() {
 function teardownApp() {
   stopLobbyLoop();
   window.removeEventListener("keydown", onAppKeyDown);
+  exitCancelBtn.removeEventListener("click", hideExitConfirm);
+  exitOkBtn.removeEventListener("click", exitApp);
+  hideExitConfirm();
   if (window.__handleTvBack === handleTvBack) {
     window.__handleTvBack = null;
   }

@@ -2,6 +2,7 @@ package com.future.demo;
 
 import android.os.Bundle;
 import android.view.View;
+import android.webkit.JavascriptInterface;
 import android.webkit.ValueCallback;
 import android.webkit.WebView;
 
@@ -17,6 +18,7 @@ public class MainActivity extends AppCompatActivity {
         setContentView(R.layout.activity_main);
 
         webView = findViewById(R.id.webView);
+        webView.addJavascriptInterface(new AppBridge(), "AndroidApp");
         Util.setupWebView(webView, "http://" + Util.RemoteHost + ":" + Util.RemotePort + "/index.html");
     }
 
@@ -47,6 +49,20 @@ public class MainActivity extends AppCompatActivity {
         super.onWindowFocusChanged(hasFocus);
         if (hasFocus) {
             hideSystemUi();
+        }
+    }
+
+    private class AppBridge {
+        @JavascriptInterface
+        public void exitApp() {
+            runOnUiThread(new Runnable() {
+                @Override
+                public void run() {
+                    if (!isFinishing()) {
+                        finish();
+                    }
+                }
+            });
         }
     }
 
