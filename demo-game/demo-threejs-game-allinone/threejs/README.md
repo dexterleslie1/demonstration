@@ -15,7 +15,7 @@ npm run dev
 
 然后打开 [http://127.0.0.1:5500/](http://127.0.0.1:5500/)。
 
-`npm run dev` 面向现代浏览器。Android TV 模拟器这类旧 WebView 请改用生产构建再预览。当前模拟器的 WebView 是 Chrome 66，并且只能稳定使用 WebGL1，因此依赖固定为 Three.js r162：
+`npm run dev` 会把开发代码降到 Chrome 66，Android TV 模拟器可以直接用来调试。当前模拟器的 WebView 是 Chrome 66，并且只能稳定使用 WebGL1，因此依赖固定为 Three.js r162。发布前仍建议用生产构建确认：
 
 ```powershell
 npm run build
@@ -39,6 +39,7 @@ npm run preview
 | `css/style.css` | 大厅与游戏界面样式 |
 | `js/main.js` | 大厅循环、进入游戏与返回大厅 |
 | `js/legacy-polyfill.js` | 旧 WebView 缺少的 `WeakRef` / `FinalizationRegistry` |
+| `js/chrome66-polyfill.js` | 开发服务器给旧 WebView 补的 `globalThis` / `Promise.allSettled` |
 | `js/create-renderer.js` | 创建 WebGL1 渲染器；Chrome 66 上将画面转到图片显示 |
 | `js/lobby-scene.js` | 大厅三维场景 |
 | `js/flight-shooter/` | 飞机射击对局、场景与启动逻辑 |
