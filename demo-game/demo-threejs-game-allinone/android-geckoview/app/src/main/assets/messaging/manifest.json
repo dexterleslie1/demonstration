@@ -1,0 +1,25 @@
+{
+  "manifest_version": 2,
+  "name": "messaging",
+  "version": "1.4",
+  "description": "GeckoView JS 调用 Android 桥接扩展",
+  "browser_specific_settings": {
+    "gecko": {
+      "id": "messaging@example.com"
+    }
+  },
+  "content_scripts": [
+    {
+      "matches": ["<all_urls>"],
+      "js": ["messaging.js", "tv-remote.js"],
+      "run_at": "document_start",
+      "all_frames": true
+    }
+  ],
+  "permissions": [
+    "<all_urls>",
+    "nativeMessaging",
+    "nativeMessagingFromContent",
+    "geckoViewAddons"
+  ]
+}
