@@ -123,6 +123,11 @@
         return !!overlay && !overlay.classList.contains("hidden") && overlay.offsetParent !== null;
     }
 
+    function mazeOverlayVisible() {
+        var overlay = document.getElementById("maze-overlay");
+        return !!overlay && !overlay.classList.contains("hidden") && overlay.offsetParent !== null;
+    }
+
     function activateFocusedControl() {
         var buttons = activeButtons();
         if (buttons.length) {
@@ -149,6 +154,14 @@
                 return true;
             }
         }
+        if (mazeOverlayVisible()) {
+            var mazeStartButton = document.getElementById("maze-start-btn");
+            if (mazeStartButton && !mazeStartButton.disabled) {
+                mazeStartButton.focus();
+                mazeStartButton.click();
+                return true;
+            }
+        }
         return false;
     }
 
@@ -163,7 +176,7 @@
             return;
         }
         if (event.repeat) {
-            if (lobbyVisible() || exitConfirmVisible() || flightOverlayVisible()) {
+            if (lobbyVisible() || exitConfirmVisible() || flightOverlayVisible() || mazeOverlayVisible()) {
                 event.preventDefault();
                 event.stopPropagation();
             }

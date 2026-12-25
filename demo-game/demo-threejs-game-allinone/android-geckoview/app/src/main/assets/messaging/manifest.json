@@ -1,7 +1,7 @@
 {
   "manifest_version": 2,
   "name": "messaging",
-  "version": "1.4",
+  "version": "1.5",
   "description": "GeckoView JS 调用 Android 桥接扩展",
   "browser_specific_settings": {
     "gecko": {
