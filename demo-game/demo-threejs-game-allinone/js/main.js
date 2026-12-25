@@ -8,9 +8,10 @@ const xiangqiView = document.getElementById("xiangqi-view");
 const enterFlightBtn = document.getElementById("enter-flight");
 const enterXiangqiBtn = document.getElementById("enter-xiangqi");
 
+const loading = document.getElementById("loading");
 const lobbyCanvas = document.getElementById("lobby-canvas");
-const lobby = new LobbyScene(lobbyCanvas);
 
+let lobby = null;
 let currentGame = null;
 let lobbyRaf = 0;
 let lobbyRunning = true;
@@ -31,6 +32,7 @@ function showView(view) {
 }
 
 function startLobbyLoop() {
+  if (!lobby) return;
   lobbyRunning = true;
   lobby.resize();
   let last = performance.now();
@@ -92,8 +94,36 @@ function exitToLobby() {
   }
 }
 
-enterFlightBtn.addEventListener("click", () => enterGame("flight"));
-enterXiangqiBtn.addEventListener("click", () => enterGame("xiangqi"));
+function startApp() {
+  try {
+    lobby = new LobbyScene(lobbyCanvas);
+    enterFlightBtn.addEventListener("click", () => enterGame("flight"));
+    enterXiangqiBtn.addEventListener("click", () => enterGame("xiangqi"));
+    showView("lobby");
+    startLobbyLoop();
+    loading.classList.add("hidden");
+  } catch (err) {
+    loading.textContent = "载入失败，请通过 Vite 开发服务器或构建后的页面打开。";
+    console.error(err);
+  }
+}
 
-showView("lobby");
-startLobbyLoop();
+function teardownApp() {
+  stopLobbyLoop();
+  if (currentGame) {
+    currentGame.dispose();
+    currentGame = null;
+  }
+  if (lobby) {
+    lobby.dispose();
+    lobby = null;
+  }
+}
+
+startApp();
+
+if (import.meta.hot) {
+  import.meta.hot.dispose(() => {
+    teardownApp();
+  });
+}

@@ -2,19 +2,27 @@
 
 基于 Three.js 的合集演示。打开后进入游戏大厅，可分别进入飞机射击和中国象棋，并在对局中返回大厅。
 
+本项目使用 Vanilla JavaScript + Vite。Three.js 通过 npm 安装，开发与打包都走本地依赖。
+
 ## 运行
 
-本页使用 ES Module，需要通过本地 HTTP 服务打开，不能直接双击 `index.html`。
-
-在本目录启动任意静态文件服务后，用浏览器访问对应地址。例如已安装 Node.js 时：
+需要 Node.js 20.19+ 或 22.12+。在本目录安装依赖并启动开发服务器：
 
 ```powershell
-npx --yes serve -l 8082
+npm install
+npm run dev
 ```
 
 然后打开 [http://127.0.0.1:8082/](http://127.0.0.1:8082/)。
 
-首次打开需要能访问 jsDelivr，以加载 Three.js。
+生产构建与本地预览：
+
+```powershell
+npm run build
+npm run preview
+```
+
+`npm run build` 会把静态产物写到 `dist/`。
 
 ## 操作
 
@@ -33,3 +41,5 @@ npx --yes serve -l 8082
 | `js/lobby-scene.js` | 大厅三维场景 |
 | `js/flight-shooter/` | 飞机射击对局、场景与启动逻辑 |
 | `js/xiangqi/` | 中国象棋规则、电脑、场景与启动逻辑 |
+| `package.json` | 依赖与脚本 |
+| `vite.config.js` | Vite 开发服务器与构建配置 |

@@ -5,14 +5,6 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Three.js 游戏大厅</title>
     <link rel="stylesheet" href="./css/style.css" />
-    <script type="importmap">
-      {
-        "imports": {
-          "three": "https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.js",
-          "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.187.0/examples/jsm/"
-        }
-      }
-    </script>
   </head>
   <body>
     <div id="app">
@@ -85,15 +77,6 @@
         </aside>
       </section>
     </div>
-    <script type="module">
-      const loading = document.getElementById("loading");
-      try {
-        await import("./js/main.js");
-        loading.classList.add("hidden");
-      } catch (err) {
-        loading.textContent = "载入失败，请通过本地 HTTP 服务打开本页，并确认可访问 Three.js CDN。";
-        console.error(err);
-      }
-    </script>
+    <script type="module" src="./js/main.js"></script>
   </body>
 </html>
