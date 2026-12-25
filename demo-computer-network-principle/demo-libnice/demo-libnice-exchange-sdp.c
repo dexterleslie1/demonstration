@@ -41,6 +41,7 @@
 #include <nice/agent.h>
 #include <nice/candidate.h>
 #include <libsoup/soup.h>
+#include <locale.h>
 
 #define COMPONENT_ID 1
 /* libnice 要求与 RFC 一致：m= 媒体类型须为 audio/video 等，否则 CRITICAL 且对端解析易异常 */
@@ -478,6 +479,9 @@ run_peer (gboolean is_offer, const gchar *ws_url)
 int
 main (int argc, char **argv)
 {
+  // 设置locale为UTF-8，避免中文乱码
+  setlocale(LC_ALL, "");
+
   const gchar *url = DEFAULT_SIGNAL_URL;
 
   if (argc < 2)
