@@ -433,6 +433,139 @@ kubeadm token create --print-join-command
 
 
 
+### `ubuntu`平台安装`k8s`
+
+#### 安装`master`节点
+
+关闭`swap`，否则`kubelet`服务不能运行，删除`/etc/fstab`文件中的文件类型为`swap`的记录并重启系统即可关闭`swap`。也可以临时关闭：
+
+```bash
+swapoff -a
+```
+
+设置主机名称
+
+```bash
+hostnamectl set-hostname k8s-master
+```
+
+设置静态`ip`地址
+
+配置`/etc/hosts`，否则`kubelet`服务不能运行
+
+```bash
+# x.x.x.x是k8s-master ip地址
+x.x.x.x k8s-master
+```
+
+配置`k8s apt`源，安装依赖并添加阿里云镜像源：
+
+```bash
+sudo apt-get update
+sudo apt-get install -y apt-transport-https ca-certificates curl
+
+curl -fsSL https://mirrors.aliyun.com/kubernetes/apt/doc/apt-key.gpg | sudo apt-key add -
+
+cat <<EOF | sudo tee /etc/apt/sources.list.d/kubernetes.list
+deb https://mirrors.aliyun.com/kubernetes/apt/ kubernetes-xenial main
+EOF
+
+sudo apt-get update
+```
+
+使用`apt`安装`kubelet`、`kubeadm`、`kubectl`（版本`1.23.0`）
+
+```bash
+sudo apt-get install -y kubelet=1.23.0-00 kubeadm=1.23.0-00 kubectl=1.23.0-00
+sudo apt-mark hold kubelet kubeadm kubectl
+```
+
+`systemctl enable kubelet`
+
+```bash
+sudo systemctl enable kubelet
+```
+
+执行`kubeadm init`初始化`master`节点，注意：如果`kubeadm init`命令执行失败，可以通过命令`kubeadm reset`重置`k8s`集群后再重新执行`kubeadm init`命令。
+
+```bash
+sudo kubeadm init \
+    --apiserver-advertise-address=x.x.x.x \
+    --image-repository registry.aliyuncs.com/google_containers \
+    --kubernetes-version v1.23.0 \
+    --service-cidr=10.1.0.0/16 \
+    --pod-network-cidr=10.244.0.0/16
+```
+
+配置`kubectl`命令运行环境
+
+```bash
+mkdir -p $HOME/.kube \
+&& sudo cp -i /etc/kubernetes/admin.conf $HOME/.kube/config \
+&& sudo chown $(id -u):$(id -g) $HOME/.kube/config
+```
+
+启动`flannel`网络（`kube-flannel.yml`内容与上文`centOS8`平台相同）
+
+```bash
+kubectl apply -f kube-flannel.yml
+```
+
+#### 安装`worker`节点
+
+关闭`swap`，否则`kubelet`服务不能运行，删除`/etc/fstab`文件中的文件类型为`swap`的记录并重启系统即可关闭`swap`。也可以临时关闭：
+
+```bash
+swapoff -a
+```
+
+设置主机名称
+
+```bash
+hostnamectl set-hostname k8s-node1
+hostnamectl set-hostname k8s-node2
+```
+
+设置静态`ip`地址
+
+配置`k8s apt`源，安装依赖并添加阿里云镜像源：
+
+```bash
+sudo apt-get update
+sudo apt-get install -y apt-transport-https ca-certificates curl
+
+curl -fsSL https://mirrors.aliyun.com/kubernetes/apt/doc/apt-key.gpg | sudo apt-key add -
+
+cat <<EOF | sudo tee /etc/apt/sources.list.d/kubernetes.list
+deb https://mirrors.aliyun.com/kubernetes/apt/ kubernetes-xenial main
+EOF
+
+sudo apt-get update
+```
+
+使用`apt`安装`kubelet`、`kubeadm`、`kubectl`（版本`1.23.0`）
+
+```bash
+sudo apt-get install -y kubelet=1.23.0-00 kubeadm=1.23.0-00 kubectl=1.23.0-00
+sudo apt-mark hold kubelet kubeadm kubectl
+```
+
+`systemctl enable kubelet`
+
+```bash
+sudo systemctl enable kubelet
+```
+
+在`master`节点执行下面命令获取`kubeadm join`命令用于`worker`节点加入`k8s`集群
+
+```bash
+kubeadm token create --print-join-command
+```
+
+在`worker`节点执行上面命令获取的`kubeadm join`命令即可把`worker`节点加入到`k8s`集群，注意：执行命令后需要等待几分钟`worker`节点加入集群并`Ready`状态。
+
+
+
 ### 检查`k8s`服务是否正常
 
 在`master`节点查看基础容器运行状态
