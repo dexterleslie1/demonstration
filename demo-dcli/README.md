@@ -6,7 +6,7 @@
 
 ```bash
 # 这是公司版本的
-sudo rm -f /usr/bin/dcli && sudo curl -s https://hk010.oss-cn-hongkong.aliyuncs.com/dcli/dcli-linux-x86_64 --output /usr/bin/dcli && sudo chmod +x /usr/bin/dcli
+sudo rm -f /usr/bin/dcli && sudo curl https://hk010.oss-cn-hongkong.aliyuncs.com/dcli/dcli-linux-x86_64 --output /usr/bin/dcli && sudo chmod +x /usr/bin/dcli
 
 # 这是个人版本的，推荐使用上面公司版本的
 sudo rm -f /usr/bin/dcli && sudo curl https://fut001.oss-cn-hangzhou.aliyuncs.com/dcli/dcli-linux-x86_64 --output /usr/bin/dcli && sudo chmod +x /usr/bin/dcli
