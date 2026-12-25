@@ -42,6 +42,10 @@ body {
   height: 100%;
 }
 
+#xiangqi-canvas:focus {
+  outline: none;
+}
+
 .gl-display {
   display: block;
   width: 100%;

@@ -26,10 +26,48 @@ export function startXiangqi({ onExit }) {
   let statusText = "红方行棋";
   let disposed = false;
   let thinkTimer = 0;
+  let cursor = { row: 9, col: 4 };
+  let focusArea = "board";
+  let actionIndex = 0;
+  const actionButtons = [restartBtn, undoBtn, exitBtn];
 
   function updateCaptured() {
     capturedRedEl.textContent = capturedRed.length ? capturedRed.join(" ") : "无";
     capturedBlackEl.textContent = capturedBlack.length ? capturedBlack.join(" ") : "无";
+  }
+
+  function enabledActionIndexes() {
+    const indexes = [];
+    for (let i = 0; i < actionButtons.length; i++) {
+      if (!actionButtons[i].disabled) indexes.push(i);
+    }
+    return indexes;
+  }
+
+  function setActionTabIndex(enabled) {
+    for (let i = 0; i < actionButtons.length; i++) {
+      actionButtons[i].tabIndex = enabled && !actionButtons[i].disabled ? 0 : -1;
+    }
+  }
+
+  function focusBoard() {
+    focusArea = "board";
+    setActionTabIndex(false);
+    canvas.focus();
+  }
+
+  function focusAction(index) {
+    const enabled = enabledActionIndexes();
+    if (!enabled.length) {
+      focusBoard();
+      return;
+    }
+    let next = index;
+    if (actionButtons[next].disabled) next = enabled[0];
+    actionIndex = next;
+    focusArea = "actions";
+    setActionTabIndex(true);
+    actionButtons[actionIndex].focus();
   }
 
   function updateUi() {
@@ -37,6 +75,8 @@ export function startXiangqi({ onExit }) {
     undoBtn.disabled = board.history.length === 0 || aiThinking || busy;
     restartBtn.disabled = busy;
     updateCaptured();
+    if (focusArea === "actions") focusAction(actionIndex);
+    else setActionTabIndex(false);
   }
 
   function refreshView() {
@@ -45,6 +85,7 @@ export function startXiangqi({ onExit }) {
       legalTargets,
       lastMove,
       board,
+      cursor: focusArea === "board" ? cursor : null,
     });
     updateUi();
   }
@@ -63,6 +104,8 @@ export function startXiangqi({ onExit }) {
   function onCellClicked(row, col) {
     if (disposed || gameOver || aiThinking || busy || view.animating) return;
     if (board.sideToMove !== RED) return;
+    cursor = { row, col };
+    focusBoard();
     const p = board.board[row][col];
     if (selected) {
       const hit = legalTargets.some((t) => t.row === row && t.col === col);
@@ -79,6 +122,7 @@ export function startXiangqi({ onExit }) {
       return;
     }
     if (p !== 0 && board.pieceSide(p) === RED) selectPiece(row, col);
+    else refreshView();
   }
 
   async function playMove(fr, fc, tr, tc) {
@@ -94,6 +138,7 @@ export function startXiangqi({ onExit }) {
       if (record.side === RED) capturedBlack.push(name);
       else capturedRed.push(name);
     }
+    if (record.side === RED) cursor = { row: tr, col: tc };
     clearSelection();
     busy = false;
     await afterMove();
@@ -159,7 +204,9 @@ export function startXiangqi({ onExit }) {
     capturedBlack = [];
     gameOver = false;
     aiThinking = false;
+    cursor = { row: 9, col: 4 };
     statusText = "红方行棋";
+    focusBoard();
     refreshView();
   }
 
@@ -187,11 +234,94 @@ export function startXiangqi({ onExit }) {
     clearSelection();
     view.rebuildPieces(board);
     statusText = "红方行棋";
+    focusBoard();
     refreshView();
   }
 
+  function keyCode(event) {
+    return event.keyCode || event.which || 0;
+  }
+
+  function arrowDirection(event) {
+    const key = event.key || "";
+    const code = keyCode(event);
+    if (key === "ArrowUp" || key === "Up" || code === 38) return "up";
+    if (key === "ArrowDown" || key === "Down" || code === 40) return "down";
+    if (key === "ArrowLeft" || key === "Left" || code === 37) return "left";
+    if (key === "ArrowRight" || key === "Right" || code === 39) return "right";
+    return "";
+  }
+
+  function isConfirmKey(event) {
+    const key = event.key || "";
+    const code = keyCode(event);
+    return key === "Enter" || key === "NumpadEnter" || key === " " || key === "Select" || key === "Accept"
+      || code === 13 || code === 23 || code === 66;
+  }
+
+  function moveBoardCursor(direction) {
+    if (direction === "up") {
+      if (cursor.row === 0) {
+        focusAction(0);
+        refreshView();
+        return;
+      }
+      cursor.row -= 1;
+    } else if (direction === "down") {
+      if (cursor.row < 9) cursor.row += 1;
+    } else if (direction === "left") {
+      if (cursor.col > 0) cursor.col -= 1;
+    } else if (direction === "right") {
+      if (cursor.col < 8) cursor.col += 1;
+    }
+    refreshView();
+  }
+
+  function moveActionFocus(direction) {
+    const enabled = enabledActionIndexes();
+    if (!enabled.length) {
+      focusBoard();
+      refreshView();
+      return;
+    }
+    if (direction === "down") {
+      focusBoard();
+      refreshView();
+      return;
+    }
+    if (direction !== "left" && direction !== "right") return;
+    let pos = enabled.indexOf(actionIndex);
+    if (pos < 0) pos = 0;
+    pos = direction === "right" ? (pos + 1) % enabled.length : (pos - 1 + enabled.length) % enabled.length;
+    focusAction(enabled[pos]);
+    refreshView();
+  }
+
+  function activateRemoteControl() {
+    if (focusArea === "actions") {
+      const button = actionButtons[actionIndex];
+      if (button && !button.disabled) button.click();
+      return;
+    }
+    onCellClicked(cursor.row, cursor.col);
+  }
+
   function onKeyDown(event) {
-    if (event.code === "Escape") onExit();
+    if (event.code === "Escape") {
+      onExit();
+      return;
+    }
+    const direction = arrowDirection(event);
+    if (direction) {
+      event.preventDefault();
+      if (focusArea === "actions") moveActionFocus(direction);
+      else moveBoardCursor(direction);
+      return;
+    }
+    if (!isConfirmKey(event)) return;
+    event.preventDefault();
+    if (event.repeat) return;
+    activateRemoteControl();
   }
 
   view.onCellClick(onCellClicked);
@@ -199,8 +329,10 @@ export function startXiangqi({ onExit }) {
   undoBtn.addEventListener("click", undo);
   exitBtn.addEventListener("click", onExit);
   window.addEventListener("keydown", onKeyDown);
+  canvas.tabIndex = 0;
   view.resize();
   view.rebuildPieces(board);
+  focusBoard();
   refreshView();
 
   return {
@@ -211,6 +343,7 @@ export function startXiangqi({ onExit }) {
       undoBtn.removeEventListener("click", undo);
       exitBtn.removeEventListener("click", onExit);
       window.removeEventListener("keydown", onKeyDown);
+      setActionTabIndex(true);
       view.dispose();
     },
   };

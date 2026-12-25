@@ -400,7 +400,7 @@ export class XiangqiScene {
     }
   }
 
-  setHighlights({ selected, legalTargets, lastMove, board }) {
+  setHighlights({ selected, legalTargets, lastMove, board, cursor }) {
     while (this.highlightGroup.children.length) {
       const child = this.highlightGroup.children.pop();
       child.geometry.dispose();
@@ -458,6 +458,9 @@ export class XiangqiScene {
       const occupied = board.board[t.row][t.col] !== 0;
       if (occupied) addRing(t.col, t.row, PIECE_RADIUS + 0.02, PIECE_RADIUS + 0.1, 0xe23b32, 0.95);
       else addDisc(t.col, t.row, 0.12, 0x2f9a4a, 0.9, 0.016);
+    }
+    if (cursor) {
+      addRing(cursor.col, cursor.row, PIECE_RADIUS + 0.14, PIECE_RADIUS + 0.22, 0xf0c36a, 0.98);
     }
   }
 
