@@ -15,7 +15,7 @@
 - 安装`dcli`命令
 
   ```bash
-  sudo rm -f /usr/bin/dcli && sudo curl https://fut001.oss-cn-hangzhou.aliyuncs.com/dcli/dcli-linux-x86_64 --output /usr/bin/dcli && sudo chmod +x /usr/bin/dcli
+  sudo rm -f /usr/bin/dcli && sudo curl https://hk010.oss-cn-hongkong.aliyuncs.com/dcli/dcli-linux-x86_64 --output /usr/bin/dcli && sudo chmod +x /usr/bin/dcli
   ```
 
 - 根据提示安装`gost`客户端或者服务端
