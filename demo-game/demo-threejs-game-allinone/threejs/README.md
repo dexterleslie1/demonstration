@@ -40,7 +40,7 @@ npm run preview
 | `js/main.js` | 大厅循环、进入游戏与返回大厅 |
 | `js/legacy-polyfill.js` | 旧 WebView 缺少的 `WeakRef` / `FinalizationRegistry` |
 | `js/chrome66-polyfill.js` | 开发服务器给旧 WebView 补的 `globalThis` / `Promise.allSettled` |
-| `js/create-renderer.js` | 创建 WebGL1 渲染器；Chrome 66 上将画面转到图片显示 |
+| `js/create-renderer.js` | 创建 WebGL1 渲染器；现代浏览器按屏幕像素比提高分辨率，Chrome 66 用较高质量 JPEG 把画面转到图片显示 |
 | `js/lobby-scene.js` | 大厅三维场景 |
 | `js/flight-shooter/` | 飞机射击对局、场景与启动逻辑 |
 | `js/xiangqi/` | 中国象棋规则、电脑、场景与启动逻辑 |

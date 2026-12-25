@@ -5,16 +5,21 @@ function needsLegacyCanvasDisplay() {
   return Boolean(match && Number(match[1]) <= 66);
 }
 
+function getRenderPixelRatio() {
+  const dpr = window.devicePixelRatio || 1;
+  let screenScale = 1;
+  if (window.screen && window.innerWidth) {
+    screenScale = window.screen.width / window.innerWidth;
+  }
+  return Math.min(Math.max(dpr, screenScale, 1), 2);
+}
+
 function attachDisplayBlit(renderer) {
   const source = renderer.domElement;
   const parent = source.parentNode;
   const old = parent.querySelector(".gl-display");
   if (old) old.remove();
 
-  const display = document.createElement("img");
-  display.className = "gl-display";
-  display.alt = "";
-  parent.insertBefore(display, source.nextSibling);
   source.style.opacity = "0";
   source.style.position = "absolute";
   source.style.top = "0";
@@ -22,10 +27,15 @@ function attachDisplayBlit(renderer) {
   source.style.bottom = "0";
   source.style.left = "0";
 
+  const display = document.createElement("img");
+  display.className = "gl-display";
+  display.alt = "";
+  parent.insertBefore(display, source.nextSibling);
+
   const rawRender = renderer.render.bind(renderer);
   renderer.render = function (scene, camera) {
     rawRender(scene, camera);
-    display.src = source.toDataURL("image/jpeg", 0.72);
+    display.src = source.toDataURL("image/jpeg", 0.9);
   };
 
   const rawDispose = renderer.dispose.bind(renderer);
@@ -53,11 +63,13 @@ export function createRenderer(canvas) {
     antialias: false,
     preserveDrawingBuffer: true,
   });
-  renderer.setPixelRatio(1);
+  const legacyDisplay = needsLegacyCanvasDisplay();
+  // Chrome 66 每帧都要把画布编码成图片，分辨率过高会把帧率压到个位数。
+  renderer.setPixelRatio(legacyDisplay ? 1 : getRenderPixelRatio());
   renderer.outputColorSpace = THREE.SRGBColorSpace;
 
-  // WebGL 已经画进 canvas，但这台旧 WebView 合成不到屏幕上，改把帧转到图片显示。
-  if (needsLegacyCanvasDisplay()) {
+  // WebGL 已经画进 canvas，但这台旧 WebView 合成不到屏幕上，改把帧转到 JPEG 图片显示。
+  if (legacyDisplay) {
     attachDisplayBlit(renderer);
   }
   return renderer;
