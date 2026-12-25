@@ -98,11 +98,30 @@ function exitToLobby() {
   }
 }
 
+function handleTvBack() {
+  if (switching) return true;
+  if (!currentGame) return false;
+  exitToLobby();
+  return true;
+}
+
+function onAppKeyDown(event) {
+  const isBack =
+    event.key === "GoBack" ||
+    event.key === "BrowserBack" ||
+    event.keyCode === 4 ||
+    event.keyCode === 461;
+  if (!isBack) return;
+  if (handleTvBack()) event.preventDefault();
+}
+
 function startApp() {
   try {
     lobby = new LobbyScene(lobbyCanvas);
     enterFlightBtn.addEventListener("click", () => enterGame("flight"));
     enterXiangqiBtn.addEventListener("click", () => enterGame("xiangqi"));
+    window.addEventListener("keydown", onAppKeyDown);
+    window.__handleTvBack = handleTvBack;
     showView("lobby");
     startLobbyLoop();
     loading.classList.add("hidden");
@@ -114,6 +133,10 @@ function startApp() {
 
 function teardownApp() {
   stopLobbyLoop();
+  window.removeEventListener("keydown", onAppKeyDown);
+  if (window.__handleTvBack === handleTvBack) {
+    window.__handleTvBack = null;
+  }
   if (currentGame) {
     currentGame.dispose();
     currentGame = null;

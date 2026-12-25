@@ -2,11 +2,13 @@ package com.future.demo;
 
 import android.os.Bundle;
 import android.view.View;
+import android.webkit.ValueCallback;
 import android.webkit.WebView;
 
 import androidx.appcompat.app.AppCompatActivity;
 
 public class MainActivity extends AppCompatActivity {
+    private WebView webView;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -14,8 +16,30 @@ public class MainActivity extends AppCompatActivity {
         hideSystemUi();
         setContentView(R.layout.activity_main);
 
-        WebView webView = findViewById(R.id.webView);
+        webView = findViewById(R.id.webView);
         Util.setupWebView(webView, "http://" + Util.RemoteHost + ":" + Util.RemotePort + "/index.html");
+    }
+
+    @Override
+    public void onBackPressed() {
+        if (webView == null) {
+            super.onBackPressed();
+            return;
+        }
+        webView.evaluateJavascript(
+                "(function(){try{return !!(window.__handleTvBack&&window.__handleTvBack());}catch(e){return false;}})()",
+                new ValueCallback<String>() {
+                    @Override
+                    public void onReceiveValue(String value) {
+                        if (isFinishing()) {
+                            return;
+                        }
+                        if (!"true".equals(value) && !"\"true\"".equals(value)) {
+                            MainActivity.super.onBackPressed();
+                        }
+                    }
+                }
+        );
     }
 
     @Override
