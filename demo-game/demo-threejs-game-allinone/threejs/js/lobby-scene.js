@@ -65,7 +65,7 @@ export class LobbyScene {
     this.scene.fog = new THREE.Fog(0x071018, 16, 38);
 
     this.camera = new THREE.PerspectiveCamera(48, 1, 0.1, 80);
-    this.camera.position.set(0, 4.6, 13.6);
+    this.camera.position.set(0, 4.8, 15.2);
 
     const hemi = new THREE.HemisphereLight(0xb9dcff, 0x1a2430, 0.9);
     this.scene.add(hemi);
@@ -88,11 +88,15 @@ export class LobbyScene {
     this.scene.add(floor);
 
     this.flightPedestal = createPedestal(0x4cc3ff);
-    this.flightPedestal.position.set(-3.4, 0, 0);
+    this.flightPedestal.position.set(-4.4, 0, 0.2);
     this.scene.add(this.flightPedestal);
 
+    this.mazePedestal = createPedestal(0x7dce6a);
+    this.mazePedestal.position.set(0, 0, -0.4);
+    this.scene.add(this.mazePedestal);
+
     this.xiangqiPedestal = createPedestal(0xe2b56a);
-    this.xiangqiPedestal.position.set(3.4, 0, 0);
+    this.xiangqiPedestal.position.set(4.4, 0, 0.2);
     this.scene.add(this.xiangqiPedestal);
 
     this.lookTarget = new THREE.Vector3(0, 0.7, 0);
@@ -113,11 +117,13 @@ export class LobbyScene {
   update(dt) {
     this.time += dt;
     this.flightPedestal.userData.crystal.rotation.y += dt * 0.8;
+    this.mazePedestal.userData.crystal.rotation.y += dt * 0.6;
     this.xiangqiPedestal.userData.crystal.rotation.y -= dt * 0.7;
     this.flightPedestal.userData.crystal.position.y = 1.35 + Math.sin(this.time * 1.6) * 0.12;
+    this.mazePedestal.userData.crystal.position.y = 1.35 + Math.sin(this.time * 1.5 + 1) * 0.12;
     this.xiangqiPedestal.userData.crystal.position.y = 1.35 + Math.cos(this.time * 1.4) * 0.12;
     this.camera.position.x = Math.sin(this.time * 0.18) * 0.7;
-    this.camera.position.y = 4.6 + Math.sin(this.time * 0.22) * 0.12;
+    this.camera.position.y = 4.8 + Math.sin(this.time * 0.22) * 0.12;
     this.camera.lookAt(this.lookTarget);
   }
 

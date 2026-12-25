@@ -24,6 +24,12 @@
               <p>驾驶战机，击落来袭敌机并躲避弹幕。</p>
               <button id="enter-flight" type="button">进入游戏</button>
             </article>
+            <article class="game-card maze-card">
+              <p class="card-tag">冒险</p>
+              <h2>小狗迷宫</h2>
+              <p>帮小狗找齐骨头，再沿着小路回到小窝。</p>
+              <button id="enter-maze" type="button">进入游戏</button>
+            </article>
             <article class="game-card xiangqi-card">
               <p class="card-tag">棋类</p>
               <h2>中国象棋</h2>
@@ -66,6 +72,28 @@
           </div>
         </div>
         <p class="hint">方向键或 WASD 移动，战机自动射击。按 Esc 或遥控器返回键回到大厅。</p>
+      </section>
+
+      <section id="maze-view" class="view hidden theme-maze">
+        <canvas id="maze-canvas"></canvas>
+        <header class="hud">
+          <h1>小狗迷宫</h1>
+          <p class="stat">关卡 <strong id="maze-level">第 1 关</strong></p>
+          <p class="stat">骨头 <strong id="maze-bones">0/3</strong></p>
+          <p id="maze-status">准备出发</p>
+          <button id="maze-restart-btn" type="button">重新开始</button>
+          <button id="maze-exit-btn" type="button">返回大厅</button>
+        </header>
+        <div id="maze-overlay" class="overlay">
+          <div class="panel">
+            <h2 id="maze-overlay-title">小狗迷宫</h2>
+            <p id="maze-overlay-text">帮小狗找齐骨头，再回到小窝。</p>
+            <div class="panel-actions">
+              <button id="maze-start-btn" type="button">开始冒险</button>
+            </div>
+          </div>
+        </div>
+        <p class="hint">方向键或 WASD 走路。找齐骨头后走进小窝。按 Esc 或遥控器返回键回到大厅。</p>
       </section>
 
       <section id="xiangqi-view" class="view hidden theme-xiangqi">

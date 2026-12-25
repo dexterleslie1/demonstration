@@ -1,12 +1,15 @@
 import "./legacy-polyfill.js";
 import { startFlightShooter } from "./flight-shooter/play.js";
 import { LobbyScene } from "./lobby-scene.js";
+import { startMaze } from "./maze/play.js";
 import { startXiangqi } from "./xiangqi/play.js";
 
 const lobbyView = document.getElementById("lobby-view");
 const flightView = document.getElementById("flight-view");
+const mazeView = document.getElementById("maze-view");
 const xiangqiView = document.getElementById("xiangqi-view");
 const enterFlightBtn = document.getElementById("enter-flight");
+const enterMazeBtn = document.getElementById("enter-maze");
 const enterXiangqiBtn = document.getElementById("enter-xiangqi");
 const exitConfirm = document.getElementById("exit-confirm");
 const exitCancelBtn = document.getElementById("exit-cancel-btn");
@@ -35,6 +38,7 @@ function remountCanvas(id) {
 function showView(view) {
   lobbyView.classList.toggle("hidden", view !== "lobby");
   flightView.classList.toggle("hidden", view !== "flight");
+  mazeView.classList.toggle("hidden", view !== "maze");
   xiangqiView.classList.toggle("hidden", view !== "xiangqi");
 }
 
@@ -91,6 +95,11 @@ function enterGame(kind) {
       showView("flight");
       flightView.offsetWidth;
       currentGame = startFlightShooter({ onExit: exitToLobby });
+    } else if (kind === "maze") {
+      remountCanvas("maze-canvas");
+      showView("maze");
+      mazeView.offsetWidth;
+      currentGame = startMaze({ onExit: exitToLobby });
     } else {
       remountCanvas("xiangqi-canvas");
       showView("xiangqi");
@@ -114,6 +123,7 @@ function exitToLobby() {
     currentGame.dispose();
     currentGame = null;
     remountCanvas("flight-canvas");
+    remountCanvas("maze-canvas");
     remountCanvas("xiangqi-canvas");
     showView("lobby");
     startLobbyLoop();
@@ -150,6 +160,7 @@ function startApp() {
   try {
     lobby = new LobbyScene(lobbyCanvas);
     enterFlightBtn.addEventListener("click", () => enterGame("flight"));
+    enterMazeBtn.addEventListener("click", () => enterGame("maze"));
     enterXiangqiBtn.addEventListener("click", () => enterGame("xiangqi"));
     exitCancelBtn.addEventListener("click", hideExitConfirm);
     exitOkBtn.addEventListener("click", exitApp);
