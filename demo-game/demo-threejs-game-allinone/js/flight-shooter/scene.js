@@ -1,4 +1,5 @@
 import * as THREE from "three";
+import { createRenderer } from "../create-renderer.js";
 
 const PLAYER_COLOR = {
   body: 0x7eb6d9,
@@ -152,10 +153,8 @@ function createCloud() {
 export class PlaneScene {
   constructor(canvas) {
     this.canvas = canvas;
-    this.renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
-    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    this.renderer = createRenderer(canvas);
     this.renderer.shadowMap.enabled = true;
-    this.renderer.outputColorSpace = THREE.SRGBColorSpace;
 
     this.scene = new THREE.Scene();
     this.scene.background = makeSkyTexture();

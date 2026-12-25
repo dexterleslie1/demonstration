@@ -42,19 +42,29 @@ body {
   height: 100%;
 }
 
+.gl-display {
+  display: block;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
 .lobby-ui {
   position: absolute;
-  inset: 0;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: 0;
   display: flex;
   flex-direction: column;
   justify-content: space-between;
-  gap: 16px;
   padding: 20px 24px 24px;
   pointer-events: none;
 }
 
 .lobby-header {
   max-width: 640px;
+  margin-bottom: 16px;
   padding: 18px 20px;
   border: 1px solid var(--line);
   border-radius: 18px;
@@ -86,9 +96,11 @@ body {
 .game-cards {
   display: grid;
   grid-template-columns: repeat(2, minmax(240px, 320px));
+  grid-gap: 16px;
   gap: 16px;
   justify-content: center;
-  width: min(680px, 100%);
+  width: 100%;
+  max-width: 680px;
   margin: 0 auto;
   pointer-events: auto;
 }
@@ -145,7 +157,6 @@ body {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 10px 18px;
   padding: 10px 14px;
   border: 1px solid var(--line);
   border-radius: 14px;
@@ -156,20 +167,20 @@ body {
 }
 
 .hud h1 {
-  margin: 0;
+  margin: 0 18px 10px 0;
   font-size: 20px;
   letter-spacing: 0.12em;
   color: var(--gold);
 }
 
 .hud .sub {
-  margin: 0;
+  margin: 0 18px 10px 0;
   color: var(--muted);
   font-size: 13px;
 }
 
 .stat {
-  margin: 0;
+  margin: 0 18px 10px 0;
   color: var(--muted);
   font-size: 14px;
 }
@@ -181,17 +192,34 @@ body {
 
 #flight-status,
 #xiangqi-status {
-  margin: 0;
+  margin: 0 18px 10px 0;
   min-height: 1.4em;
   font-size: 15px;
   color: #d7ecff;
 }
 
+.hud button {
+  margin: 0 0 10px 0;
+}
+
+.hud button + button {
+  margin-left: 8px;
+}
+
 .actions,
 .panel-actions {
   display: flex;
-  gap: 8px;
   margin: 0;
+}
+
+.actions button,
+.panel-actions button {
+  margin-right: 8px;
+}
+
+.actions button:last-child,
+.panel-actions button:last-child {
+  margin-right: 0;
 }
 
 .panel-actions {
@@ -220,7 +248,10 @@ button:disabled {
 
 .overlay {
   position: absolute;
-  inset: 0;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: 0;
   display: grid;
   place-items: center;
   background: rgba(4, 10, 18, 0.42);
@@ -232,7 +263,8 @@ button:disabled {
 }
 
 .panel {
-  width: min(420px, calc(100% - 32px));
+  width: calc(100% - 32px);
+  max-width: 420px;
   padding: 28px 24px;
   border: 1px solid var(--line);
   border-radius: 18px;
@@ -266,9 +298,12 @@ button:disabled {
 .captured {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px 16px;
   font-size: 13px;
   color: var(--muted);
+}
+
+.captured div {
+  margin: 0 16px 8px 0;
 }
 
 .captured strong {
@@ -309,7 +344,10 @@ button:disabled {
 
 .loading {
   position: absolute;
-  inset: 0;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: 0;
   display: grid;
   place-items: center;
   background: var(--bg);

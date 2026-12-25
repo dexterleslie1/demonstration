@@ -1,4 +1,5 @@
 import * as THREE from "three";
+import { createRenderer } from "./create-renderer.js";
 
 function makeHallTexture() {
   const canvas = document.createElement("canvas");
@@ -56,10 +57,8 @@ function createPedestal(color) {
 export class LobbyScene {
   constructor(canvas) {
     this.canvas = canvas;
-    this.renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
-    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    this.renderer = createRenderer(canvas);
     this.renderer.shadowMap.enabled = true;
-    this.renderer.outputColorSpace = THREE.SRGBColorSpace;
 
     this.scene = new THREE.Scene();
     this.scene.background = new THREE.Color(0x071018);

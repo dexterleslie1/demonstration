@@ -1,5 +1,6 @@
 import * as THREE from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
+import { createRenderer } from "../create-renderer.js";
 import { BLACK, RED } from "./xiangqi-board.js";
 
 export const CELL = 1;
@@ -235,9 +236,7 @@ export class XiangqiScene {
     this.camera = new THREE.PerspectiveCamera(42, 1, 0.1, 80);
     this.camera.position.set(0, 12.4, 12.2);
 
-    this.renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
-    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
-    this.renderer.outputColorSpace = THREE.SRGBColorSpace;
+    this.renderer = createRenderer(canvas);
     this.renderer.shadowMap.enabled = true;
     this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 

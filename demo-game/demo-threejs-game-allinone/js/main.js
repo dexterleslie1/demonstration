@@ -1,3 +1,4 @@
+import "./legacy-polyfill.js";
 import { startFlightShooter } from "./flight-shooter/play.js";
 import { LobbyScene } from "./lobby-scene.js";
 import { startXiangqi } from "./xiangqi/play.js";
@@ -19,6 +20,9 @@ let switching = false;
 
 function remountCanvas(id) {
   const old = document.getElementById(id);
+  const parent = old.parentNode;
+  const display = parent.querySelector(".gl-display");
+  if (display) display.remove();
   const canvas = document.createElement("canvas");
   canvas.id = id;
   old.replaceWith(canvas);
