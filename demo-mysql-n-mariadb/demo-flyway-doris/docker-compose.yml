@@ -1,0 +1,191 @@
+services:
+  # Doris Frontend（FE）
+  #
+  # 作用：
+  # - 存储元数据（库/表/权限/作业等）
+  # - 提供查询入口、MySQL 协议端口、Web UI
+  #
+  # 端口：
+  # - 8030：FE HTTP/Web UI
+  # - 9030：MySQL 协议端口
+  # - 9010：FE RPC/内部通信端口
+  doris-fe:
+    image: apache/doris:fe-4.0.5
+    restart: unless-stopped
+    # host 模式：FE/BE 直接监听宿主机端口；host 模式下不能再写 ports / networks
+    network_mode: host
+    environment:
+      TZ: Asia/Shanghai
+      LANG: C.UTF-8
+      LC_ALL: C.UTF-8
+      # 官方 init_fe.sh 要求 FE_SERVERS 为 IP:PORT，填写宿主机局域网 IP
+      FE_SERVERS: "fe1:${host_ip}:9010"
+      FE_ID: "1"
+    volumes:
+      # 需要可写：官方 init 脚本会向 fe.conf 追加 priority_networks 等配置
+      - ./doris-config/fe.conf:/opt/apache-doris/fe/conf/fe.conf:rw
+
+  # Doris Backend（BE）
+  #
+  # 端口：
+  # - 8040：BE HTTP
+  # - 9060：BE Heartbeat
+  # - 9050：BE RPC
+  doris-be:
+    image: apache/doris:be-4.0.5
+    restart: unless-stopped
+    network_mode: host
+    environment:
+      TZ: Asia/Shanghai
+      LANG: C.UTF-8
+      LC_ALL: C.UTF-8
+      FE_SERVERS: "fe1:${host_ip}:9010"
+      BE_ADDR: "${host_ip}:9050"
+      JAVA_TOOL_OPTIONS: "-Dfile.encoding=UTF-8 -Dsun.jnu.encoding=UTF-8 -Xms512m -Xmx512m"
+      # BE 探活使用 mysql -uroot；若已设置 root 密码，须提供 MYSQL_PWD
+      MYSQL_PWD: "${DORIS_ROOT_PASSWORD}"
+    depends_on:
+      doris-fe:
+        condition: service_started
+      doris-root-password-init:
+        condition: service_completed_successfully
+    volumes:
+      # 需要可写：官方 init 脚本会向 be.conf 追加 priority_networks 等配置
+      - ./doris-config/be.conf:/opt/apache-doris/be/conf/be.conf:rw
+
+  # 一次性初始化：通过 MySQL 协议为 Doris 设置 root 密码
+  doris-root-password-init:
+    image: mysql:8.0.18
+    restart: "no"
+    network_mode: host
+    depends_on:
+      - doris-fe
+    environment:
+      DORIS_MYSQL_HOST: ${DORIS_MYSQL_HOST}
+      DORIS_MYSQL_PORT: ${DORIS_MYSQL_PORT}
+      DORIS_ROOT_PASSWORD: ${DORIS_ROOT_PASSWORD}
+    entrypoint:
+      - /bin/bash
+      - -lc
+      - |
+        set -euo pipefail
+
+        if [[ -z "$$DORIS_ROOT_PASSWORD" ]]; then
+          echo "[doris-root-password-init] DORIS_ROOT_PASSWORD is empty, skip."
+          exit 0
+        fi
+
+        MYSQL_BASE=(mysql --protocol=tcp -h "$$DORIS_MYSQL_HOST" -P "$$DORIS_MYSQL_PORT")
+        # Doris 4.x：SELECT 1 会走 BE；BE 未就绪时探活会失败。SHOW FRONTENDS 仅在 FE 执行。
+        FE_PROBE='SHOW FRONTENDS'
+
+        for i in $$(seq 1 300); do
+          if "$${MYSQL_BASE[@]}" -uroot -e "$$FE_PROBE" >/dev/null 2>&1 \
+            || "$${MYSQL_BASE[@]}" -uroot -p"$$DORIS_ROOT_PASSWORD" -e "$$FE_PROBE" >/dev/null 2>&1; then
+            break
+          fi
+          if [[ $$i -eq 300 ]]; then
+            echo "[doris-root-password-init] timeout waiting for Doris FE MySQL port" >&2
+            exit 1
+          fi
+          echo "[doris-root-password-init] waiting for Doris FE MySQL port..."
+          sleep 1
+        done
+
+        set_password_for_host() {
+          local host="$$1"
+          local use_password="$${2:-0}"
+          local -a auth=(-uroot)
+          [[ "$$use_password" == "1" ]] && auth=(-uroot -p"$$DORIS_ROOT_PASSWORD")
+          "$${MYSQL_BASE[@]}" "$${auth[@]}" -e \
+            "ALTER USER 'root'@'$${host}' IDENTIFIED BY '$$DORIS_ROOT_PASSWORD';" >/dev/null 2>&1 \
+          || "$${MYSQL_BASE[@]}" "$${auth[@]}" -e \
+            "SET PASSWORD FOR 'root'@'$${host}' = PASSWORD('$$DORIS_ROOT_PASSWORD');" >/dev/null 2>&1 \
+          || "$${MYSQL_BASE[@]}" "$${auth[@]}" -e \
+            "CREATE USER 'root'@'$${host}' IDENTIFIED BY '$$DORIS_ROOT_PASSWORD';" >/dev/null 2>&1
+        }
+
+        grant_privileges_for_host() {
+          local host="$$1"
+          local use_password="$${2:-0}"
+          local -a auth=(-uroot)
+          [[ "$$use_password" == "1" ]] && auth=(-uroot -p"$$DORIS_ROOT_PASSWORD")
+          "$${MYSQL_BASE[@]}" "$${auth[@]}" -e \
+            "GRANT ADMIN_PRIV ON *.*.* TO 'root'@'$${host}';" >/dev/null 2>&1 || true
+          "$${MYSQL_BASE[@]}" "$${auth[@]}" -e \
+            "GRANT LOAD_PRIV ON *.*.* TO 'root'@'$${host}';" >/dev/null 2>&1 || true
+        }
+
+        ensure_root_for_host() {
+          set_password_for_host "$$1" "$$2" || true
+          grant_privileges_for_host "$$1" "$$2" || true
+        }
+
+        if "$${MYSQL_BASE[@]}" -uroot -p"$$DORIS_ROOT_PASSWORD" -e "$$FE_PROBE" >/dev/null 2>&1; then
+          echo "[doris-root-password-init] root password already set, ensuring host grants..."
+          for h in '%' '127.0.0.1' 'localhost'; do
+            ensure_root_for_host "$$h" 1
+          done
+          exit 0
+        fi
+
+        if ! set_password_for_host '%' 0; then
+          echo "[doris-root-password-init] failed to set root@'%' password" >&2
+          exit 1
+        fi
+        grant_privileges_for_host '%' 0 || true
+        for h in '127.0.0.1' 'localhost'; do
+          ensure_root_for_host "$$h" 1
+        done
+
+        if "$${MYSQL_BASE[@]}" -uroot -p"$$DORIS_ROOT_PASSWORD" -e "$$FE_PROBE" >/dev/null 2>&1; then
+          echo "[doris-root-password-init] done."
+          exit 0
+        fi
+
+        echo "[doris-root-password-init] failed to verify root password." >&2
+        exit 1
+
+  # FE/BE 就绪后创建 Flyway 示例库 demo
+  doris-demo-db-init:
+    image: mysql:8.0
+    restart: "no"
+    network_mode: host
+    depends_on:
+      doris-fe:
+        condition: service_started
+      doris-be:
+        condition: service_started
+      doris-root-password-init:
+        condition: service_completed_successfully
+    environment:
+      TZ: Asia/Shanghai
+      DORIS_MYSQL_HOST: ${DORIS_MYSQL_HOST}
+      DORIS_MYSQL_PORT: ${DORIS_MYSQL_PORT}
+      DORIS_ROOT_PASSWORD: ${DORIS_ROOT_PASSWORD}
+    volumes:
+      - ./doris-init.sql:/init.sql:ro
+    entrypoint:
+      - /bin/bash
+      - -lc
+      - |
+        set -euo pipefail
+        MYSQL_BASE=(mysql --protocol=tcp -h "$$DORIS_MYSQL_HOST" -P "$$DORIS_MYSQL_PORT")
+        MYSQL_CMD=("$${MYSQL_BASE[@]}" -uroot)
+        if [[ -n "$$DORIS_ROOT_PASSWORD" ]]; then
+          MYSQL_CMD+=(-p"$$DORIS_ROOT_PASSWORD")
+        fi
+        for i in $$(seq 1 180); do
+          if "$${MYSQL_CMD[@]}" -e "SELECT 1" >/dev/null 2>&1; then
+            break
+          fi
+          if [[ $$i -eq 180 ]]; then
+            echo "[doris-demo-db-init] timeout waiting for Doris cluster (FE+BE)" >&2
+            exit 1
+          fi
+          echo "[doris-demo-db-init] waiting for Doris cluster (FE+BE)..."
+          sleep 1
+        done
+        echo "[doris-demo-db-init] applying /init.sql ..."
+        "$${MYSQL_CMD[@]}" < /init.sql
+        echo "[doris-demo-db-init] done."
