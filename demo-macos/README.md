@@ -4,7 +4,7 @@
 
 国内帐号：dexterleslie@gmail.com@Kl
 
-美国帐号：327073942@qq.com@Nm...12Shift
+美国帐号：327073942@qq.com@Nm..56nothing.none@12Shift
 
 ## 删除隔离文件权限
 
