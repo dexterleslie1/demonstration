@@ -295,6 +295,57 @@ systemd的使用大幅提高了系统服务的运行效率, 而unit的文件位�
 
 
 
+### CentOS8 启用自动对齐北京时间
+
+> CentOS8 默认使用 `chronyd` 对时。`ntpd` / `ntpdate` 已不再推荐。要对齐北京时间，需要同时做两件事：把时区设为 `Asia/Shanghai`，并启用 NTP 自动同步。
+
+```sh
+# 查看当前时间和同步状态
+timedatectl
+
+# 设置上海时区（北京时间，UTC+8）
+sudo timedatectl set-timezone Asia/Shanghai
+
+# 如未安装 chrony
+sudo dnf install -y chrony
+
+# 启用并启动 chronyd（开机自启，后台持续对时）
+sudo systemctl enable --now chronyd
+
+# 打开 NTP 自动同步
+sudo timedatectl set-ntp true
+```
+
+如需改用国内 NTP 服务器，编辑 `/etc/chrony.conf`，把默认的 `pool` / `server` 行换成例如：
+
+```
+server ntp.aliyun.com iburst
+server ntp.ntsc.ac.cn iburst
+server cn.pool.ntp.org iburst
+server time1.cloud.tencent.com iburst
+```
+
+然后重启服务：
+
+```sh
+sudo systemctl restart chronyd
+```
+
+验证：
+
+```sh
+timedatectl
+# Time zone: Asia/Shanghai (CST, +0800)
+# System clock synchronized: yes
+# NTP service: active
+
+chronyc sources -v
+chronyc tracking
+date
+```
+
+
+
 ## 查看 linux 系统版本
 
 ### 查看 centOS 版本
